@@ -22,7 +22,7 @@ public protocol CFLanguage: DecidableLanguage {
 /// Denotes a known upper bound on the resources required to test membership of a string in a language
 ///
 /// Proportional to input length in symbols.
-public enum Complexity: Comparable {
+public enum Complexity: Comparable, CaseIterable, Hashable {
 	/// Complexity is unrelated to input length
 	case constant;
 	/// Not greater than O(log n)
@@ -38,25 +38,6 @@ public enum Complexity: Comparable {
 	case cubic;
 	/// It may not be possible to determine membership
 	case infinite;
-
-	// Numbers are definitely not stable, might add support for arbritarily deep nesting of log parameters, might be useful
-	// These should be useful for describing memory and processing time requirements of 95% of CFGs
-	private var rank: Int {
-		switch self {
-		case .constant: return 0;
-		case .log: return 1;
-		case .linear: return 2;
-		case .log_quadratic: return 3;
-		case .quadratic: return 4;
-		case .cubic: return 5;
-		case .infinite: return 6;
-		}
-	}
-
-	/// A tighter upper bound precedes a looser one. Equal cases compare equal.
-	public static func < (lhs: Self, rhs: Self) -> Bool {
-		lhs.rank < rhs.rank;
-	}
 
 	public var description: String {
 		switch self.self {

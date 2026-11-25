@@ -160,24 +160,11 @@ struct RuleInformationView<Document: DocumentProtocol>: View {
 					if let content_cfg_memoryRequirements = rule.memoryRequirements {
 						GridRow(alignment: .top) {
 							Text("Memory Complexity").font(.headline).gridColumnAlignment(.trailing)
-							// TODO: Can I deduplicate these labels somehow?
-							let label = switch content_cfg_memoryRequirements {
-							case 0: "O(1): Constant"
-							case 1: "O(log n): Logrimithic"
-							case 2: "O(n): Linear"
-							case 3: "O(n log n): Log-linear"
-							case 4: "O(n²): Quadratic"
-							case 5: "O(n³): Cubic"
-							default: "(Unknown)"
-							};
-							DisclosureGroup(label) {
+							DisclosureGroup(content_cfg_memoryRequirements.description) {
 								VStack(alignment: .leading) {
-									Text("O(1): Constant").bold(content_cfg_memoryRequirements == 0)
-									Text("O(log n): Logarithmic").bold(content_cfg_memoryRequirements == 1)
-									Text("O(n): Linear").bold(content_cfg_memoryRequirements == 2)
-									Text("O(n log n): Log-linear").bold(content_cfg_memoryRequirements == 3)
-									Text("O(n²): Quadratic").bold(content_cfg_memoryRequirements == 4)
-									Text("O(n³): Cubic").bold(content_cfg_memoryRequirements == 5)
+									ForEach(Complexity.allCases, id: \.self) { item in
+										Text(item.description).bold(item == content_cfg_memoryRequirements)
+									}
 								}.frame(maxWidth: .infinity, alignment: .leading)
 							}
 						}

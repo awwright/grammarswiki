@@ -461,7 +461,7 @@ final class RuleAnalysis {
 	var rr: RailroadNode? = nil
 	var complexityClass: Int? = nil
 	var chomskyClass: Int? = nil
-	var memoryRequirements: Int? = nil
+	var memoryRequirements: Complexity? = nil
 
 	/// ``RulelistAnalysis/parseRevision`` this compile was produced from.
 	var compiledRevision: Int? = nil
