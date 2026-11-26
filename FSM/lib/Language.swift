@@ -36,6 +36,8 @@ public enum Complexity: Comparable, CaseIterable, Hashable {
 	case quadratic;
 	/// Not greater than O(n^3)
 	case cubic;
+	/// The algorithm is guaranteed to end... at what cost?
+	case finite;
 	/// It may not be possible to determine membership
 	case infinite;
 
@@ -47,6 +49,7 @@ public enum Complexity: Comparable, CaseIterable, Hashable {
 		case .log_quadratic: "O(n log n): Log-linear"
 		case .quadratic: "O(n²): Quadratic"
 		case .cubic: "O(n³): Cubic"
+		case .finite: "f(n)"
 		case .infinite: "Infinite/nonhalting"
 		}
 	}
