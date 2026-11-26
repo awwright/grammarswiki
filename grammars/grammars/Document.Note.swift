@@ -270,23 +270,21 @@ struct NoteDocument: DocumentProtocol, Hashable, Equatable, FileDocument {
 					}
 
 					ForEach($document.pages) { $page in
-						GroupBox("\(page.type)") {
+						GroupBox {
 							VStack(alignment: .leading, spacing: 8) {
-								HStack {
-									TextField("Name", text: $page.name)
-										.font(.headline)
-
-									Spacer()
-
-									Button(role: .destructive) {
-										document.pages.removeAll { $0.id == page.id }
-									} label: {
-										Image(systemName: "trash")
-									}
-								}
-
+								TextField("Name", text: $page.name).font(.headline)
 								// Open dispatch: each page renders its own pageEditor.
 								page.pageEditor(binding: $page)
+							}
+						} label: {
+							HStack {
+								Text(page.type)
+								Spacer()
+								Button(role: .destructive) {
+									document.pages.removeAll { $0.id == page.id }
+								} label: {
+									Image(systemName: "trash")
+								}
 							}
 						}
 					}
