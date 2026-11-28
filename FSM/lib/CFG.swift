@@ -22,8 +22,7 @@ public protocol CFGProductionProtocol: GrammarProductionProtocol {
 
 public typealias CFG<Alphabet: AlphabetProtocol> = CFGNamed<String, Alphabet>;
 
-public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, CFLanguage, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
-	public typealias Alphabet = Alphabet
+public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable>: FiniteAlphabetLanguage, CFGProtocol, CFLanguage, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
 	public typealias Symbol = Alphabet.Symbol
 	public typealias SymbolClass = Alphabet.SymbolClass
 

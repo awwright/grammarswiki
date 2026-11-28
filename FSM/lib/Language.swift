@@ -4,6 +4,7 @@
 
 /// All formal grammars use a finite alphabet, so this means essentially any language or grammar
 public protocol FiniteAlphabetLanguage {
+	/// The type for symbols in the strings of the language of the grammar
 	associatedtype Alphabet: AlphabetProtocol;
 	//var alphabet: Alphabet {get}
 	//var memoryComplexity: MemoryComplexity {get};
@@ -16,7 +17,7 @@ public protocol DecidableLanguage: FiniteAlphabetLanguage {
 }
 
 /// A Context-Free Language
-public protocol CFLanguage: DecidableLanguage {
+public protocol CFLanguage {
 }
 
 /// Denotes a known upper bound on the resources required to test membership of a string in a language

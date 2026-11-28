@@ -1,7 +1,5 @@
 /// Defines how to read a grammar
-public protocol GrammarProtocol {
-	/// The type for symbols in the strings of the language of the grammar
-	associatedtype Alphabet: AlphabetProtocol;
+public protocol GrammarProtocol: FiniteAlphabetLanguage {
 	/// The type for non-terminals
 	associatedtype Variable;
 

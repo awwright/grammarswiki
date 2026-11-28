@@ -1,6 +1,5 @@
 /// An abstraction of a regular language
-public protocol RegularLanguageProtocol: ExpressibleByArrayLiteral, RegularPatternBuilder {
-	associatedtype Alphabet: AlphabetProtocol;
+public protocol RegularLanguageProtocol: FiniteAlphabetLanguage, DecidableLanguage, ExpressibleByArrayLiteral, RegularPatternBuilder {
 	/// An Element is a list of symbols, so make each Element is itself a Collection
 	associatedtype Element: Collection
 
