@@ -8,82 +8,13 @@
 /// - static func concatenate
 /// - func optional
 /// - func toPattern
-public protocol RegularPatternBuilder: Equatable {
-	/// The type of individual symbols in the sequence, which must be hashable for set-like operations.
-	associatedtype Symbol;
-
-	/// An instance representing the empty language, which accepts no sequences.
-	/// Equivalent to `init()`
-	static var empty: Self { get }
-
-	/// An instance representing the language that accepts only the empty sequence (epsilon).
-	static var epsilon: Self { get }
-
+public protocol RegularPatternBuilder: RegularGrammar, Equatable {
 	/// Creates an empty automaton that accepts no strings
 	init();
 
 	/// Creates an automaton that matches exactly the given strings
 	init(arrayLiteral: Array<Symbol>...)
-	
-	/// Creates a pattern accepting the union of the languages defined by the given patterns.
-	/// - Parameter elements: An array of patterns to union with this one.
-	/// - Returns: A pattern accepting any sequence accepted by at least one of the input patterns.
-	static func union(_ elements: [Self]) -> Self
-	//static func union<T>(_ elements: T) -> Self where T: Sequence, T.Element==Symbol
-
-	/// Creates a pattern accepting the concatenation of the languages defined by the given patterns.
-	/// - Parameter elements: An array of patterns to concatenate with this one.
-	/// - Returns: A pattern accepting sequences formed by appending sequences from each pattern in order.
-	static func concatenate(_ elements: [Self]) -> Self
-	//static func concatenate<T>(_ elements: T) -> Self where T: Sequence, T.Element==Symbol
-
-	/// Creates a pattern that accepts only a single input with one element of the given symbol
-	/// - Parameter element: The symbol to turn into a regular expression
-	/// - Returns: A pattern accepting the given symbol
-	static func symbol(_ element: Symbol) -> Self
-
-	/// Returns a pattern to also accept the empty sequence, making it optional.
-	/// - Returns: A pattern that accepts either the empty sequence or any sequence this pattern accepts.
-	func optional() -> Self
-
-	/// Creates a pattern accepting one or more repetitions of this pattern's language.
-	/// - Returns: A pattern equivalent to concatenating this pattern with itself zero or more additional times.
-	func plus() -> Self
-
-	/// Creates a pattern accepting zero or more repetitions of this pattern's language (Kleene star).
-	/// - Returns: A pattern equivalent to the empty sequence or any finite concatenation of this pattern.
-	func star() -> Self
-
-	/// Creates a pattern accepting exactly `count` repetitions of this pattern's language.
-	/// - Parameter count: The exact number of repetitions (must be non-negative).
-	/// - Returns: A pattern accepting sequences formed by concatenating this pattern `count` times.
-	func repeating(_ count: Int) -> Self
-
-	/// Creates a pattern accepting between `range.lowerBound` and `range.upperBound` repetitions.
-	/// - Parameter range: A closed range specifying the minimum and maximum repetitions.
-	/// - Returns: A pattern accepting sequences formed by concatenating this pattern between `lowerBound` and `upperBound` times.
-	func repeating(_ range: ClosedRange<Int>) -> Self
-
-	/// Creates a pattern accepting `range.lowerBound` or more repetitions.
-	/// - Parameter range: A range specifying the minimum number of repetitions.
-	/// - Returns: A pattern accepting sequences formed by concatenating this pattern at least `lowerBound` times.
-	func repeating(_ range: PartialRangeFrom<Int>) -> Self
-
-	//func mapSymbol<Target>(_: (Symbol) throws -> Target) rethrows -> Target;
-
-	/// Concatenation operator
-	///
-	/// The selection of symbol for operator is fraught because most of these symbols have been used for most different things
-	/// String concatenation is slightly different than language concatenation,
-	/// I want to suggest the string concatenation of the cross product of any string from ordered pair languages
-	static func ++ (lhs: Self, rhs: Self) -> Self
-
-	/// Union/alternation
-	static func | (lhs: Self, rhs: Self) -> Self
 }
-
-/// Language concatenate (string concatenation of cross-product)
-infix operator ++: AdditionPrecedence;
 
 extension RegularPatternBuilder {
 	/// Default implementation of empty set constructor
