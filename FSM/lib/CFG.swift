@@ -1,5 +1,9 @@
 /// A struct that represents a Context-Free Grammar
-public protocol CFGProtocol: GrammarProtocol where Production: CFGProductionProtocol {
+public protocol CFGProtocol: CFGBuilder, GrammarProtocol where Production: CFGProductionProtocol {
+}
+
+/// Operations for composing a context-free grammar from other CFGs
+public protocol CFGBuilder: FiniteAlphabetLanguage {
 	// A CFG generally has all of these properties
 	// Union
 	func union(_ other: Self) -> Self
