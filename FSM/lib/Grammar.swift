@@ -3,6 +3,9 @@
 public protocol SymbolGrammar {
 	associatedtype Symbol: Equatable
 
+	/// Creates an empty automaton that accepts no strings
+	init();
+
 	/// An instance representing the empty language, which accepts no sequences.
 	/// Equivalent to `init()`
 	static var empty: Self { get }
@@ -19,6 +22,11 @@ public protocol SymbolGrammar {
 }
 
 extension SymbolGrammar {
+	/// Default implementation of empty set constructor
+	public init(){
+		self = Self.union([])
+	}
+
 	/// Get set of symbols as a language of single-symbol strings
 	static func strings(symbols: Array<Symbol>) -> Self { Self.union(symbols.map { Self.symbol($0) }) }
 
@@ -31,6 +39,9 @@ extension SymbolGrammar {
 
 /// Any language closed under kleene star, union, and concatenation
 public protocol FiniteGrammar: SymbolGrammar {
+	/// Creates an automaton that matches exactly the given strings
+	init(arrayLiteral: Array<Symbol>...)
+
 	/// An instance representing the language that accepts only the empty sequence (epsilon).
 	static var epsilon: Self { get }
 
@@ -44,6 +55,12 @@ public protocol FiniteGrammar: SymbolGrammar {
 infix operator ++: AdditionPrecedence;
 
 extension FiniteGrammar {
+	/// Default implementation of array literal constructor.
+	/// This is not likely to be very efficent, but it is generic.
+	public init(arrayLiteral: Array<Symbol>...) {
+		self = Self.union(arrayLiteral.map { Self.concatenate($0.map { Self.symbol($0) }) })
+	}
+
 	/// Concatenation operator
 	///
 	/// The selection of symbol for operator is fraught because most of these symbols have been used for most different things
@@ -52,7 +69,16 @@ extension FiniteGrammar {
 	static func ++ (lhs: Self, rhs: Self) -> Self { Self.concatenate([lhs, rhs]) }
 }
 
-/// Any language constructed from AlphabetGrammar, kleene star, or closed under union and concatenation
+/// A language that can be constructed through a combination of symbol, union, concatenation, and repetition operations.
+/// It is very flexible and allows constructing a regular expression of any type from any other conforming type.
+///
+/// Default implementations for most methods are provided, except for:
+/// - static var empty
+/// - static var epsilon
+/// - static func union
+/// - static func concatenate
+/// - func optional
+/// - func toPattern
 public protocol RegularGrammar: SymbolGrammar, FiniteGrammar {
 	/// Returns a pattern to also accept the empty sequence, making it optional.
 	/// - Returns: A pattern that accepts either the empty sequence or any sequence this pattern accepts.
