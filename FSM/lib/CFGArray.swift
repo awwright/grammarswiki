@@ -3,7 +3,7 @@
 /// This is the same language representation as ``CFGNamed``, except nonterminal symbols are
 /// stored the way ``DFA``/``NFA`` store states: each variable is an `Int` index into ``rules``.
 /// `rules[v]` is the list of alternatives for variable `v`.
-public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
+public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
 	public typealias Alphabet = Alphabet
 	public typealias Symbol = Alphabet.Symbol
 	public typealias SymbolClass = Alphabet.SymbolClass
@@ -17,27 +17,13 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, Hash
 	public typealias Rule = Array<Alternative>
 
 	/// A rule in the Context-Free Grammar. Multiple rules may share the same name/index.
-	public struct Production: CFGProductionProtocol, Hashable {
+	public struct Production: Hashable {
 		public let name: Variable
 		public let body: Alternative
 
-		// Generates the equivalent context-sensitive grammar
-		public var lhs: Alternative { [.nonterminal(name)] }
-		public var rhs: Alternative { body }
-
-		public init(name: Variable, body: Alternative) {
+		fileprivate init(stored name: Variable, body: Alternative) {
 			self.name = name;
 			self.body = body;
-		}
-		public init(lhs: [BodyElement], rhs: [BodyElement]) {
-			precondition(lhs.count == 1)
-			self.name = lhs[0].asNonterminal!;
-			self.body = rhs;
-		}
-		public init<T: GrammarProductionProtocol>(_ from: T) throws where T.Variable == Variable, T.BodyElement == BodyElement {
-			precondition(from.lhs.count == 1);
-			self.name = from.lhs[0].asNonterminal!;
-			self.body = from.rhs;
 		}
 		public func reversed() -> Self {
 			Self(name: name, body: body.reversed())
@@ -50,15 +36,6 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, Hash
 	public var start: Array<Variable>
 	/// Alternatives for each variable, indexed by ``Variable``.
 	public var rules: Array<Rule>
-
-	public var productions: Array<Production> {
-		get {
-			rules.enumerated().flatMap { (name, alts) in alts.map { Production(name: name, body: $0) } }
-		}
-		set {
-			self.rules = Self.makeRules(start: start, productions: newValue);
-		}
-	}
 
 	public var dictionary: Dictionary<Variable, Array<Production>> {
 		Dictionary(uniqueKeysWithValues: rules.enumerated().compactMap { (name, alts) in
@@ -153,17 +130,6 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, Hash
 		self.rules = padded;
 	}
 
-	/// Create a context-free grammar with the given productions and starting rule
-	public init(start: Variable, productions: [Production]) {
-		self.init(startSet: [start], productions: productions);
-	}
-
-	/// Create a context-free grammar with the given productions and starting rules
-	public init(startSet: [Variable], productions: [Production]) {
-		self.start = startSet;
-		self.rules = Self.makeRules(start: startSet, productions: productions);
-	}
-
 	public typealias Key = Variable
 	public typealias Value = Array<Array<BodyElement>>
 	public init(dictionaryLiteral elements: (Variable, Array<Array<BodyElement>>)...) {
@@ -255,33 +221,6 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, Hash
 
 	private func alternatives(for name: Variable) -> [Alternative] {
 		(name >= 0 && name < rules.count) ? rules[name] : []
-	}
-
-	// Union
-	public func union(_ other: Self) -> Self {
-		fatalError("Unimplemented")
-	}
-
-	// Intersection
-	public func intersection(_ other: Self) -> Self? {
-		fatalError("Unimplemented")
-	}
-
-	// Concatenation
-	public func concatenate(_ other: Self) -> Self {
-		fatalError("Unimplemented")
-	}
-
-	// Kleene Star
-	public func star() -> Self {
-		fatalError("Unimplemented")
-	}
-
-	/// Get the language where each string is reversed, back-to-front and front-to-back
-	///
-	/// Keep in mind this will also change left tail recursion to the right, etc
-	public func reversed() -> Self {
-		Self(startSet: start, rules: rules.map { alts in alts.map { $0.reversed() } })
 	}
 
 	/// Computes an upper bound on the possible cardinality of the language
@@ -562,11 +501,112 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: CFGProtocol, Hash
 		fatalError()
 	}
 
-	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
-		mapVariableName { $0 }.contains(string)
-	}
-
 	public func mapVariableName<Target: Hashable>(_ transform: (Variable) -> Target) -> CFGNamed<Target, Alphabet> {
 		CFGNamed<Target, Alphabet>(startSet: start.map(transform), productions: productions.map { $0.mapVariableName(transform) })
+	}
+}
+
+extension CFGArray.Production: GrammarProductionProtocol {
+	// Generates the equivalent context-sensitive grammar
+	public var lhs: Array<CFGArray<Alphabet>.BodyElement> { [.nonterminal(name)] }
+	public var rhs: Array<CFGArray<Alphabet>.BodyElement> { body }
+
+	public init(lhs: [CFGArray<Alphabet>.BodyElement], rhs: [CFGArray<Alphabet>.BodyElement]) {
+		precondition(lhs.count == 1);
+		self.init(name: lhs[0].asNonterminal!, body: rhs);
+	}
+
+	public init<T: GrammarProductionProtocol>(_ from: T) throws where T.Variable == CFGArray<Alphabet>.Variable, T.BodyElement == CFGArray<Alphabet>.BodyElement {
+		precondition(from.lhs.count == 1);
+		self.init(name: from.lhs[0].asNonterminal!, body: from.rhs);
+	}
+}
+
+extension CFGArray: CFGProtocol {
+	public var productions: Array<Production> {
+		get {
+			rules.enumerated().flatMap { (name, alts) in alts.map { Production(name: name, body: $0) } }
+		}
+		set {
+			self.rules = Self.makeRules(start: start, productions: newValue);
+		}
+	}
+
+	/// Create a context-free grammar with the given productions and starting rule
+	public init(start: Variable, productions: [Production]) {
+		self.init(startSet: [start], productions: productions);
+	}
+
+	/// Create a context-free grammar with the given productions and starting rules
+	public init(startSet: [Variable], productions: [Production]) {
+		self.start = startSet;
+		self.rules = Self.makeRules(start: startSet, productions: productions);
+	}
+
+	/// Get the language where each string is reversed, back-to-front and front-to-back
+	///
+	/// Keep in mind this will also change left tail recursion to the right, etc
+	public func reversed() -> Self {
+		Self(startSet: start, rules: rules.map { alts in alts.map { $0.reversed() } })
+	}
+
+	public func intersection(_ other: Self) -> Self? {
+		fatalError("Unimplemented");
+	}
+}
+
+extension CFGArray.Production: CFGProductionProtocol {
+	public init(name: CFGArray<Alphabet>.Variable, body: Array<CFGArray<Alphabet>.BodyElement>) {
+		self.init(stored: name, body: body);
+	}
+}
+
+extension CFGArray: DecidableLanguage {
+	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
+		// Major, temporary hack: convert to CFGNamed first, then call contains() on that
+		mapVariableName { $0 }.contains(string)
+	}
+}
+
+// This could mean a few different things! This could be:
+// - the lexicographic sort order of the order this CFG produces strings
+// - the sort order of the strings compared alphabetically (like DFA does)
+extension CFGArray: Comparable where Symbol: Comparable {
+	public static func < (_ lhs: Self, _ rhs: Self) -> Bool {
+		fatalError("Unimplemented")
+	}
+}
+
+extension CFGArray: FiniteAlphabetLanguage {
+	public var alphabet: Alphabet {
+		var classes: Array<SymbolClass> = []
+		for rule in rules {
+			for alternative in rule {
+				for case .terminal(let symbolClass) in alternative {
+					classes.append(symbolClass)
+				}
+			}
+		}
+		return Alphabet(partitions: classes)
+	}
+}
+
+extension CFGArray: RegularGrammar {
+	// Union
+	public static func union(_ elements: Array<Self>) -> Self {
+		fatalError("Unimplemented")
+	}
+
+	public static func symbol(_ element: Alphabet.Symbol) -> Self {
+		fatalError("Unimplemented")
+	}
+
+	public static func concatenate(_ elements: [CFGArray<Alphabet>]) -> CFGArray<Alphabet> {
+		fatalError("Unimplemented")
+	}
+
+	// Kleene Star
+	public func star() -> Self {
+		fatalError("Unimplemented")
 	}
 }
