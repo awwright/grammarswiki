@@ -1041,10 +1041,6 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 		return ABNFAlternation(matches: newMatches)
 	}
 
-	public func concatenate(_ other: Self) -> Self {
-		self.asConcatenation.concatenate(other.asConcatenation).asAlternation
-	}
-
 	// These map to ABNFElement
 	public func optional() -> Self {
 		self.repeating(0...1)

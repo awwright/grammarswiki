@@ -429,10 +429,6 @@ public struct NFA<Alphabet: AlphabetProtocol>: NFAProtocol, DecidableLanguage {
 		});
 	}
 
-	public func concatenate(_ other: Self) -> Self {
-		return Self.concatenate([self, other]);
-	}
-
 	public static func symbol(_ element: Symbol) -> Self {
 		return Self(
 			states: [[Alphabet.symbol(element): [1]], [:]],
@@ -469,21 +465,6 @@ public struct NFA<Alphabet: AlphabetProtocol>: NFAProtocol, DecidableLanguage {
 		return self.plus().optional();
 	}
 
-	public func repeating(_ count: Int) -> Self {
-		precondition(count >= 0)
-		return Self.concatenate(Array(repeating: self, count: count))
-	}
-
-	public func repeating(_ range: ClosedRange<Int>) -> Self {
-		precondition(range.lowerBound >= 0)
-		return Self.concatenate(Array(repeating: self, count: range.lowerBound) + Array(repeating: self.optional(), count: Int(range.upperBound-range.lowerBound)));
-	}
-
-	public func repeating(_ range: PartialRangeFrom<Int>) -> Self {
-		precondition(range.lowerBound >= 0)
-		return Self.concatenate(Array(repeating: self, count: range.lowerBound) + [self.star()])
-	}
-	
 	/// Finds the language with the symbols reversed in each string.
 	///
 	/// Reverses the direction of all transitions, and swaps initials and finals.

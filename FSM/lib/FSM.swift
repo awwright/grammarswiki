@@ -28,8 +28,6 @@ public protocol RegularLanguageSetAlgebra: SetAlgebra, ExpressibleByArrayLiteral
 	/// Finds the language of all the the ways to join a string from the first language with strings in the second language
 	static func concatenate(_ languages: Array<Self>) -> Self
 
-	func concatenate(_ other: Self) -> Self
-
 	/// Return a DFA that also accepts the empty sequence
 	/// i.e. adds the initial state to the set of final states
 	func optional() -> Self
@@ -39,15 +37,6 @@ public protocol RegularLanguageSetAlgebra: SetAlgebra, ExpressibleByArrayLiteral
 
 	/// Returns a DFA accepting zero or more repetitions of its language.
 	func star() -> Self
-
-	/// Returns a DFA accepting exactly `count` repetitions of its language.
-	func repeating(_ count: Int) -> Self
-
-	/// Returns a DFA accepting between `range.lowerBound` and `range.upperBound` repetitions.
-	func repeating(_ range: ClosedRange<Int>) -> Self
-
-	/// Returns a DFA accepting `range.lowerBound` or more repetitions.
-	func repeating(_ range: PartialRangeFrom<Int>) -> Self
 
 	/// Required by `SetAlgebra`
 	///

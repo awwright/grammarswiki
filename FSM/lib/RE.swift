@@ -20,10 +20,6 @@ public indirect enum REPattern<Symbol>: SymbolClassPatternBuilder, Hashable wher
 	case repetition(Self, min: Int, max: Int?)
 	case range(SymbolClass)
 
-	public init() {
-		self = .alternation([])
-	}
-
 	public init(arrayLiteral: Array<Symbol>...) {
 		self = .alternation( arrayLiteral.map{ .concatenation($0.map { Self.symbol($0) }) } )
 	}
@@ -93,16 +89,6 @@ public indirect enum REPattern<Symbol>: SymbolClassPatternBuilder, Hashable wher
 		if array.count == 1 { return array[0] }
 		var contains: Set<Self> = Set()
 		return .alternation(array.filter { contains.insert($0).inserted })
-	}
-
-	public func concatenate(_ other: Self) -> Self {
-		let lhs = if case .concatenation(let array) = self { array } else { [self] }
-		let rhs = if case .concatenation(let array) = other { array } else { [other] }
-		let array = lhs + rhs
-		// Concatenation with empty is empty
-		if (array.contains { $0 == .empty }) { return .empty }
-		if array.count == 1 { return array[0] }
-		return .concatenation(array)
 	}
 
 	public func star() -> Self {
