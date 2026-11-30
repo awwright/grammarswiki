@@ -28,7 +28,7 @@ protocol PDAProtocol<Symbol> {
 /// A representation of a pushdown automata.
 ///
 /// Equivalency of two PDAs is incomplete: there might be multiple PDAs that represent the same language, but that are not merged into the same equivalency partition because the equivalence is cannot be proven.
-struct PDA<Symbol: Hashable>: PDAProtocol, CFLanguage {
+struct PDA<Symbol: Hashable>: PDAProtocol {
 	typealias Symbol = Symbol
 	typealias Alphabet = SymbolAlphabet<Symbol>
 

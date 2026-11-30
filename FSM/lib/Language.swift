@@ -16,10 +16,6 @@ public protocol DecidableLanguage: FiniteAlphabetLanguage {
 	func contains(_ string: Array<Alphabet.Symbol>) -> Bool;
 }
 
-/// A Context-Free Language
-public protocol CFLanguage {
-}
-
 /// Denotes a known upper bound on the resources required to test membership of a string in a language
 ///
 /// Proportional to input length in symbols.
