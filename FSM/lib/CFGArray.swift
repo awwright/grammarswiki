@@ -431,10 +431,6 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 			}
 		}
 
-		func productionsFor(_ name: Variable) -> [Alternative] {
-			(name < rules.count) ? rules[name] : []
-		}
-
 		func orderedReachable(_ name: Variable) -> [Variable] {
 			var ordered: [Variable] = [];
 			var visited: Set<Variable> = [];
@@ -446,7 +442,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 				if visited.contains(current) { continue }
 				visited.insert(current);
 				ordered.append(current);
-				for p in productionsFor(current) {
+				for p in rules[current] {
 					if p.count == 1, let nt = p[0].asNonterminal {
 						if !visited.contains(nt) && !queued.contains(nt) {
 							queue.append(nt);
@@ -468,7 +464,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 			var seenAlts = Set<Alternative>();
 			var altsForThis: [Alternative] = [];
 			for target in reachables {
-				for prodBody in productionsFor(target) {
+				for prodBody in rules[target] {
 					if prodBody.count == 1, prodBody[0].asNonterminal != nil {
 						continue
 					}
