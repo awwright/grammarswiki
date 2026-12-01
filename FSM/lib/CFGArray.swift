@@ -219,10 +219,6 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 		return rules;
 	}
 
-	private func alternatives(for name: Variable) -> [Alternative] {
-		(name >= 0 && name < rules.count) ? rules[name] : []
-	}
-
 	/// Computes an upper bound on the possible cardinality of the language
 	///
 	/// Returns `nil` if the cardinality is infinite.
@@ -233,7 +229,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 		var i = 0
 		while i < ordering.count {
 			let current = ordering[i]
-			let prods = alternatives(for: current)
+			let prods = rules[current];
 			if prods.isEmpty {
 				i += 1
 				continue
@@ -251,7 +247,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 		// Compute cardinalities bottom-up
 		var intermediate: [Variable: Int] = [:]
 		for name in ordering.reversed() {
-			let prods = alternatives(for: name)
+			let prods = rules[name];
 			if prods.isEmpty {
 				intermediate[name] = 0
 				continue
@@ -297,7 +293,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 		// FIXME: Need to detect and eliminate epsilon-productions and unit productions, which will false-negative a finite grammar
 		while let current = queue.popLast() {
 			let previous_seen = all;
-			for prod in alternatives(for: current) {
+			for prod in rules[current] {
 				for sym in prod {
 					if case .nonterminal(let name) = sym {
 						if previous_seen.contains(name) {
