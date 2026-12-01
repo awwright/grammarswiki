@@ -37,12 +37,6 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 	/// Alternatives for each variable, indexed by ``Variable``.
 	public var rules: Array<Rule>
 
-	public var dictionary: Dictionary<Variable, Array<Production>> {
-		Dictionary(uniqueKeysWithValues: rules.enumerated().compactMap { (name, alts) in
-			alts.isEmpty ? nil : (name, alts.map { Production(name: name, body: $0) })
-		})
-	}
-
 	/// Get the list of used rule names in breadth-first order from the start symbol
 	public var ruleNames: Array<Variable> {
 		var visited = Set<Variable>();
@@ -66,7 +60,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 			}
 		}
 		let ordering = Dictionary(uniqueKeysWithValues: referencedNames.enumerated().map { ($1, $0) })
-		return dictionary.keys.sorted { (ordering[$0] ?? Int.max) < (ordering[$1] ?? Int.max) }
+		return rules.indices.sorted { (ordering[$0] ?? Int.max) < (ordering[$1] ?? Int.max) }
 	}
 
 	/// Get the list of used rule names in depth-first order from the start symbol
@@ -91,7 +85,7 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 			}
 		}
 		let ordering = Dictionary(uniqueKeysWithValues: referencedNames.enumerated().map { ($1, $0) })
-		return dictionary.keys.sorted { (ordering[$0] ?? Int.max) < (ordering[$1] ?? Int.max) }
+		return rules.indices.sorted { (ordering[$0] ?? Int.max) < (ordering[$1] ?? Int.max) }
 	}
 
 	/// Produce the empty language
