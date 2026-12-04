@@ -1,0 +1,116 @@
+/// A set of context-free grammars and the rules necessary to generate them.
+///
+/// Each Node is a context-free grammar, uniquely identified by its productions and terms in each production.
+///
+/// A graph uniquely identified by the set of its nodes.
+/// A node is a literal or a list of productions. A production is its ordered list of terms, which is a list of nodes.
+///
+/// A rule with an empty list of productions is the empty language.
+/// A rule with one empty production matches the empty string.
+///
+/// Public surfaces for this struct shall be limited to:
+/// - The set of nodes
+/// - The ordered productions of a defined node
+/// - The terms of a production
+/// - Hashable and Equatable
+/// - Computations performed on top of these surfaces
+/// - Arbitrary information in debug descriptions
+public struct AlgebricGraph<Alphabet: AlphabetProtocol & Hashable> {
+	public typealias Node = AlgebricNode<Alphabet>
+
+	/// An arrow to a value in the graph.
+	///
+	/// All literals are implicitly in the graph, and providing a literal symbol identifies which one.
+	public enum Term: Hashable {
+		case literal(Alphabet.SymbolClass)
+		case rule(Int)
+	}
+
+	typealias Rule = Array<Array<Term>>
+
+	/// Storage for the list of nodes. Term.index is interperted as a
+	fileprivate let rulelist: Array<Rule>
+
+	public var nodes: Set<Node> {
+		return Set(rulelist.indices.map { Node(graph: self, index: $0) });
+	}
+
+	public init(rules: Array<Array<Array<Term>>>) {
+		// TODO: Verify that every term points to a real array index
+		self.init(rulelist: rules);
+	}
+
+	public init<T: Hashable>(cfg: CFGNamed<T, Alphabet>) {
+		// Go through `cfg` and assign each defined symbol to a rule index.
+		// A start symbol with no entry is the empty language.
+		// A referenced name with no definition is rejected.
+		var forwards = Dictionary<Int, T>();
+		var backwards = Array<T>();
+
+		func assign(_ symbol: T) -> Int {
+			if let existing = backwards.firstIndex(of: symbol) {
+				return existing;
+			}
+			let index = backwards.count;
+			backwards.append(symbol);
+			forwards[index] = symbol;
+			return index;
+		}
+
+		for symbol in cfg.start {
+			_ = assign(symbol);
+		}
+		for symbol in cfg.rules.keys {
+			_ = assign(symbol);
+		}
+		let rules: Array<Rule> = forwards.keys.sorted().map { index in
+			let symbol = forwards[index]!;
+			let alternatives = cfg.rules[symbol] ?? [];
+			return alternatives.map { alternative in
+				alternative.map { element in
+					switch element {
+					case .terminal(let terminal):
+						return Term.literal(terminal);
+					case .nonterminal(let name):
+						guard let target = backwards.firstIndex(of: name) else {
+							preconditionFailure("rule is not defined");
+						}
+						return Term.rule(target);
+					}
+				}
+			};
+		};
+		self.init(rulelist: rules);
+	}
+
+	fileprivate init(rulelist: Array<Array<Array<Term>>>) {
+		self.rulelist = rulelist;
+	}
+
+	public init(rulelist: Array<Array<Array<Node>>>) {
+		fatalError("Unimplemented");
+	}
+}
+
+/// A particular Node, defined in terms of underlying storage
+///
+/// The value is the encoding of the whole graph paired with the slot. Two slots of one encoding are different variables. The same slot of the same encoding is the same variable, including when another constructor built it. A variable has no public initializer.
+public struct AlgebricNode<Alphabet: AlphabetProtocol & Hashable> {
+	public typealias Graph = AlgebricGraph<Alphabet>
+
+	fileprivate let graph: Graph
+	fileprivate let index: Int
+}
+
+extension AlgebricNode: DecidableLanguage {
+	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
+		// FIXME: Write a native implementation
+		toCFGArray().contains(string)
+	}
+}
+
+extension AlgebricNode {
+	public func toCFGArray() -> CFGArray<Alphabet> {
+		fatalError("Unimplemented");
+	}
+}
