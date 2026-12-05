@@ -119,7 +119,6 @@ private struct RegularPatternBuilderTests {
 	func test_union(_ helper: PT) {
 		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
-			let beta = helper.symbols[1] as! T
 			#expect(T.empty.union(T.empty).fsm == T.empty.fsm)
 			#expect(T.empty.union(T.epsilon).fsm == T.epsilon.fsm)
 			#expect(T.epsilon.union(T.empty).fsm == T.epsilon.fsm)
@@ -152,7 +151,6 @@ private struct RegularPatternBuilderTests {
 	func test_star(_ helper: PT) {
 		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
-			let beta = helper.symbols[1] as! T
 			#expect(T.empty.star().fsm == T.empty.fsm.star())
 			#expect(T.epsilon.star().fsm == T.epsilon.fsm.star())
 			#expect(alpha.star().fsm == alpha.fsm.star())

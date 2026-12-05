@@ -28,8 +28,6 @@ public struct DocumentCatalog {
 		let (root_rulelist, root_mangled, root_backwards) = if let content { try dereference_string(source_filename: path, content: content) } else { try dereference(source_filename: path) }
 		// Keep a list of imported files
 		var all_imported = [path: (root_rulelist, root_mangled, root_backwards)];
-		// Keep track of the order the files were loaded in
-		var all_path_priority = [path];
 		var all_backwards = root_backwards;
 
 		// Make the list of rules to be included in the resulting output
@@ -101,7 +99,7 @@ public struct DocumentCatalog {
 			let r = required_rulelist[i];
 
 			// Generate a unique name for this rule
-			var candidate_filename = all_backwards[r.rulename.id]!.filename;
+			let candidate_filename = all_backwards[r.rulename.id]!.filename;
 			var candidate_id = all_backwards[r.rulename.id]!.ruleid;
 			// TODO: This .dictionary call may be slightly inefficient
 			var candidate_label = all_imported[candidate_filename]!.0.dictionary[candidate_id]!.rulename.label;

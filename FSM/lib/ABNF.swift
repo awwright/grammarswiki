@@ -998,7 +998,6 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 	}
 
 	public static func concatenate(_ elements: [Self]) -> Self {
-		let nonempty = elements.filter { $0.isOptional == false }
 		if(elements.isEmpty){
 			return Self(matches: [ABNFConcatenation(repetitions: [])])
 		}else if(elements.count == 1){
@@ -2083,7 +2082,7 @@ public struct ABNFNumVal<Symbol>: ABNFExpression where Symbol: Comparable & Bina
 	}
 	public var remainingSymbols: ClosedRangeAlphabet<Symbol> {
 		switch self.value {
-			case .sequence(let seq): ClosedRangeAlphabet<Symbol>() // FIXME
+			case .sequence: ClosedRangeAlphabet<Symbol>() // FIXME
 			case .range: ClosedRangeAlphabet<Symbol>()
 		}
 	}
@@ -2200,8 +2199,6 @@ public struct ABNFNumVal<Symbol>: ABNFExpression where Symbol: Comparable & Bina
 		func sym(_ s: Symbol) -> PatternType {
 			if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.symbol(s) }
 		}
-		let empty = PatternType.empty;
-
 		switch self.value {
 			case .sequence(let seq): return PatternType.concatenate(seq.map { sym($0) })
 			case .range(let range): return PatternType.range(range)

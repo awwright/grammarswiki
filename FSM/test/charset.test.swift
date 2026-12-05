@@ -122,7 +122,6 @@ struct HomomorphismGraphBuiltinTests {
 			let string = String(UnicodeScalar(i)!);
 
 			let ours32 = builtin.tr([UInt32(i)])!;
-			let ours8 = ours32.map { UInt8($0); };
 			#expect(builtin.inv(ours32)! == string.unicodeScalars.map(\.value));
 			#expect(builtin.tr(builtin.inv(ours32)!)! == ours32);
 		}

@@ -193,7 +193,6 @@ public struct PartitionedDFA<Component: Hashable>: AlphabetProtocol {
 				return nil
 			}
 			set(newValue) {
-				let range = SymbolClass(verbatim: symbol);
 				for (value, range) in self.partitions {
 					self.partitions[value] = range.subtracting([symbol])
 				}
