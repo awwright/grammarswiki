@@ -102,6 +102,22 @@ public struct AlgebricNode<Alphabet: AlphabetProtocol & Hashable> {
 	fileprivate let index: Int
 }
 
+extension AlgebricNode: Hashable {
+	public static func == (lhs: Self, rhs: Self) -> Bool {
+		if lhs.graph.rulelist == rhs.graph.rulelist && lhs.index == rhs.index {
+			// The same item in the same array is the same node
+			return true;
+		}
+		// Otherwise the reachable productions match, up to how rule slots are numbered.
+		return false;
+	}
+
+	public func hash(into hasher: inout Hasher) {
+		hasher.combine(self.graph.rulelist);
+		hasher.combine(self.index);
+	}
+}
+
 extension AlgebricNode: DecidableLanguage {
 	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
 		// FIXME: Write a native implementation
