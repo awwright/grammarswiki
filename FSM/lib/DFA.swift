@@ -1271,8 +1271,6 @@ extension DFA: RangePatternBuilder where Alphabet: ClosedRangeAlphabetProtocol {
 }
 
 // Conditional protocol compliance
-extension DFA: Sendable where Symbol: Sendable {}
-
 extension DFA where Symbol == Character {
 //	typealias Element = String
 	init (_ val: Array<String>) {

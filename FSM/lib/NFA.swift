@@ -591,8 +591,6 @@ extension NFA: RangePatternBuilder where Alphabet: ClosedRangeSymbolClassProtoco
 }
 
 // Conditional protocol compliance
-extension NFA: Sendable where SymbolClass: Sendable {}
-
 extension NFA where Symbol == Character {
 //	typealias Element = String
 	init (_ val: Array<String>) {
