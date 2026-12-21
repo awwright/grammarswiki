@@ -90,6 +90,31 @@ public struct AlgebricGraph<Alphabet: AlphabetProtocol & Hashable> {
 	public init(rulelist: Array<Array<Array<Node>>>) {
 		fatalError("Unimplemented");
 	}
+
+	public static func union(_ graphs: Array<Self>) -> Self {
+		var combined: Array<Rule> = [];
+		for graph in graphs {
+			let offset = combined.count;
+			for rule in graph.rulelist {
+				let shifted: Rule = rule.map { production in
+					production.map { term in
+						switch term {
+						case .literal(let symbol):
+							return Term.literal(symbol);
+						case .rule(let index):
+							return Term.rule(index + offset);
+						}
+					}
+				};
+				combined.append(shifted);
+			}
+		}
+		return Self(rulelist: combined);
+	}
+
+	public static func union(_ graphs: Self...) -> Self {
+		return Self.union(graphs);
+	}
 }
 
 /// A particular Node, defined in terms of underlying storage
