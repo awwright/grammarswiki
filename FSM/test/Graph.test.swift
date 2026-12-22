@@ -96,8 +96,35 @@ import FSM
 		}
 
 		// Test Hashable
-		var set1 = Set<Node>(Array(g1.nodes) + Array(g2.nodes));
-		var set2 = Set<Node>(combined.nodes);
+		let set1 = Set<Node>(Array(g1.nodes) + Array(g2.nodes));
+		let set2 = Set<Node>(combined.nodes);
+		#expect(set1.count == set2.count);
+		#expect(set1 == set2);
+	}
+
+	@Test("Union of two graphs with the overlapping nodes")
+	func test_union_overlapping_nodes() throws {
+		let g1 = Graph(rules: [
+			[[.literal(Self.symbol(1))]],
+		]);
+		let g2 = Graph(rules: [
+			[[.literal(Self.symbol(1))]],
+			[[.rule(0), .literal(Self.symbol(3))]],
+		]);
+
+		// Every node from the source graphs should be in the union graph too
+		let combined = Graph.union(g1, g2);
+		#expect(g2.nodes.count == combined.nodes.count);
+		for node in g1.nodes {
+			#expect(combined.nodes.contains(node));
+		}
+		for node in g2.nodes {
+			#expect(combined.nodes.contains(node));
+		}
+
+		// Test Hashable
+		let set1 = Set<Node>(Array(g1.nodes) + Array(g2.nodes));
+		let set2 = Set<Node>(combined.nodes);
 		#expect(set1.count == set2.count);
 		#expect(set1 == set2);
 	}
