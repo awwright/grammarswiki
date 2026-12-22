@@ -146,14 +146,16 @@ extension AlgebricNode: Hashable {
 		while i < backwards.count {
 			let index = backwards[i];
 			let rule = self.graph.rulelist[index];
+			hasher.combine(0);
 			for production in rule {
+				hasher.combine(1);
 				for term in production {
 					switch term {
 					case .literal(let symbol):
-						hasher.combine(0);
+						hasher.combine(2);
 						hasher.combine(symbol);
 					case .rule(let index):
-						hasher.combine(1);
+						hasher.combine(3);
 						let j: Int;
 						if let existing = forwards[index] {
 							j = existing;
@@ -165,8 +167,8 @@ extension AlgebricNode: Hashable {
 						hasher.combine(j);
 					}
 				}
-				i += 1;
 			}
+			i += 1;
 		}
 	}
 }
