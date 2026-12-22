@@ -117,6 +117,19 @@ public struct AlgebricGraph<Alphabet: AlphabetProtocol & Hashable> {
 	}
 }
 
+extension AlgebricGraph: Hashable {
+	public static func == (lhs: Self, rhs: Self) -> Bool {
+		if lhs.rulelist == rhs.rulelist {
+			return true;
+		}
+		return lhs.nodes == rhs.nodes;
+	}
+
+	public func hash(into hasher: inout Hasher) {
+		hasher.combine(self.nodes);
+	}
+}
+
 /// A particular Node, defined in terms of underlying storage
 ///
 /// The value is the encoding of the whole graph paired with the slot. Two slots of one encoding are different variables. The same slot of the same encoding is the same variable, including when another constructor built it. A variable has no public initializer.

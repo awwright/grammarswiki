@@ -43,6 +43,29 @@ import FSM
 		#expect(Set(visited) == graph.nodes);
 	}
 
+	@Test("AlgebricGraph: Equatable")
+	func test_AlgebricGraph_Equatable() throws {
+		#expect(Graph(rules: []) == Graph(rules: []));
+
+		let g1 = Graph(rules: [
+			[[.literal(Self.symbol(1))]],
+			[[.rule(0), .literal(Self.symbol(2))]],
+		]);
+		let g1a = Graph(rules: [
+			[[.rule(1), .literal(Self.symbol(2))]],
+			[[.literal(Self.symbol(1))]],
+		]);
+		let g2 = Graph(rules: [
+			[[.literal(Self.symbol(1))]],
+			[[.rule(0), .literal(Self.symbol(3))]],
+		]);
+
+		#expect(g1 == g1a);
+		#expect(g1 != g2);
+		#expect(Set([g1, g1, g1a]).count == 1);
+		#expect(Set([g1, g1a, g2]).count == 2);
+	}
+
 	@Test("AlgebricNode: Equatable")
 	func test_AlgebricNode_Equatable() throws {
 		let literal = only([[[.literal(Self.symbol(1))]]]);
