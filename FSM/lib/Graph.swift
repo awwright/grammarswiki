@@ -134,12 +134,40 @@ extension AlgebricNode: Hashable {
 			return true;
 		}
 		// Otherwise the reachable productions match, up to how rule slots are numbered.
-		return false;
+		// TODO: Test for hash collisions too
+		return lhs.hashValue == rhs.hashValue;
 	}
 
 	public func hash(into hasher: inout Hasher) {
-		hasher.combine(self.graph.rulelist);
-		hasher.combine(self.index);
+		// bimap of hashed incicies <--> graph indices
+		var backwards = [self.index];
+		var forwards = [self.index: 0];
+		var i = 0;
+		while i < backwards.count {
+			let index = backwards[i];
+			let rule = self.graph.rulelist[index];
+			for production in rule {
+				for term in production {
+					switch term {
+					case .literal(let symbol):
+						hasher.combine(0);
+						hasher.combine(symbol);
+					case .rule(let index):
+						hasher.combine(1);
+						let j: Int;
+						if let existing = forwards[index] {
+							j = existing;
+						} else {
+							j = forwards.count;
+							forwards[index] = j;
+							backwards.append(index);
+						}
+						hasher.combine(j);
+					}
+				}
+				i += 1;
+			}
+		}
 	}
 }
 

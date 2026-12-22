@@ -76,6 +76,32 @@ import FSM
 		#expect(combinedVariadic.nodes == combined.nodes);
 	}
 
+	@Test("Node equality across graph union")
+	func test_union_preserves_node_equality() throws {
+		let g1 = Graph(rules: [
+			[[.literal(Self.symbol(1))]],
+		]);
+		let g2 = Graph(rules: [
+			[[.literal(Self.symbol(2))]],
+			[[.rule(0), .literal(Self.symbol(3))]],
+		]);
+
+		// Every node from the source graphs should be in the union graph too
+		let combined = Graph.union(g1, g2);
+		for node in g1.nodes {
+			#expect(combined.nodes.contains(node));
+		}
+		for node in g2.nodes {
+			#expect(combined.nodes.contains(node));
+		}
+
+		// Test Hashable
+		var set1 = Set<Node>(Array(g1.nodes) + Array(g2.nodes));
+		var set2 = Set<Node>(combined.nodes);
+		#expect(set1.count == set2.count);
+		#expect(set1 == set2);
+	}
+
 	@Test("Creation of a graph from two unrelated nodes")
 	func init_two_nodes() throws {
 	}
