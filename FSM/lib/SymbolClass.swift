@@ -1068,7 +1068,10 @@ public struct AlphabetTable<Alphabet: AlphabetProtocol & Hashable, Value: Equata
 	public var startIndex: Index { self.storage.startIndex }
 	public var endIndex: Index { self.storage.endIndex }
 	public func index(after i: Index) -> Index { self.storage.index(after: i) }
-	public subscript(position: Index) -> Element { fatalError() }
+	public subscript(position: Index) -> Element {
+		let entry = self.storage[position]
+		return (key: entry.key, value: entry.value as! Value)
+	}
 
 	// MARK: Equatable
 	public static func == (lhs: AlphabetTable<Alphabet, Value>, rhs: AlphabetTable<Alphabet, Value>) -> Bool {

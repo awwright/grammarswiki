@@ -11,6 +11,7 @@ public protocol CFGProductionProtocol: GrammarProductionProtocol {
 
 public typealias CFG<Alphabet: AlphabetProtocol> = CFGNamed<String, Alphabet>;
 
+/// A CFG where every rule has a name, and most operations produce a CFG with a predictable derivative name
 public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable>: FiniteAlphabetLanguage, CFGProtocol, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
 	public typealias Symbol = Alphabet.Symbol
 	public typealias SymbolClass = Alphabet.SymbolClass

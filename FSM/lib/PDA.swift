@@ -1,6 +1,5 @@
 /// A protocol for any PDA and its subsets including DPDA and finite automata
-protocol PDAProtocol<Symbol> {
-	associatedtype Symbol: Hashable;
+public protocol PDAProtocol<Alphabet>: DecidableLanguage {
 	associatedtype Key: Hashable;
 	associatedtype State: Hashable;
 	associatedtype TransitionTarget: Hashable;
@@ -11,7 +10,7 @@ protocol PDAProtocol<Symbol> {
 	// - A set of stack symbols (tracked as Int)
 	// - A transition function, tracked as a set of Transitions
 	/// A definition for the transition function
-	var transitionsSet: Dictionary<Key, Set<Dictionary<Symbol, TransitionTarget>>> {get};
+	var transitionsSet: Dictionary<Key, Set<AlphabetTable<Alphabet, TransitionTarget>>> {get};
 	/// Epsilon transitions that must be performed after an input symbol is consumed
 	var transitionsEpsilon: Dictionary<Key, Set<TransitionTarget>> {get};
 	// - A start state & stack symbol
@@ -19,30 +18,47 @@ protocol PDAProtocol<Symbol> {
 	// - A set of accepting states
 	var finals: Set<Int> {get};
 
+	var alphabet: Alphabet {get};
 
 	//var transitionsSet: Set<Transition> { get }
-	func getAll(states: Set<Int>, symbol: Symbol) -> Set<Symbol>;
-	func getAll(states: Set<Int>, string: any Sequence<Symbol>) -> Set<Symbol>;
+	func getAll(states: Set<Int>, symbol: Alphabet.Symbol) -> Set<Alphabet.Symbol>;
+	func getAll(states: Set<Int>, string: any Sequence<Alphabet.Symbol>) -> Set<Alphabet.Symbol>;
 }
 
 /// A representation of a pushdown automata.
 ///
 /// Equivalency of two PDAs is incomplete: there might be multiple PDAs that represent the same language, but that are not merged into the same equivalency partition because the equivalence is cannot be proven.
-struct PDA<Symbol: Hashable>: PDAProtocol {
-	typealias Symbol = Symbol
-	typealias Alphabet = SymbolAlphabet<Symbol>
+public struct PDA<Alphabet: AlphabetProtocol & Hashable>: PDAProtocol, Hashable {
+	public typealias Symbol = Alphabet.Symbol
+	public typealias SymbolClass = Alphabet.SymbolClass
+	public typealias TransitionTable = AlphabetTable<Alphabet, TransitionTarget>
 
 	public struct Key: Hashable {
-		let state: Int
-		let stack: Int
+		public let state: Int
+		public let stack: Int
+
+		public init(state: Int, stack: Int) {
+			self.state = state
+			self.stack = stack
+		}
 	}
 	public struct State: Hashable {
-		let state: Int
-		let stack: [Int]
+		public let state: Int
+		public let stack: [Int]
+
+		public init(state: Int, stack: [Int]) {
+			self.state = state
+			self.stack = stack
+		}
 	}
 	public struct TransitionTarget: Hashable {
-		let toState: Int
-		let pushStack: [Int]
+		public let toState: Int
+		public let pushStack: [Int]
+
+		public init(toState: Int, pushStack: [Int]) {
+			self.toState = toState
+			self.pushStack = pushStack
+		}
 	}
 
 	// A PDA has:
@@ -51,7 +67,7 @@ struct PDA<Symbol: Hashable>: PDAProtocol {
 	// - A set of stack symbols (tracked as Int)
 	// - A transition function, tracked as a set of Transitions
 	/// A definition for the transition function
-	public let transitionsSet: Dictionary<Key, Set<Dictionary<Symbol, TransitionTarget>>>;
+	public let transitionsSet: Dictionary<Key, Set<TransitionTable>>;
 	/// Epsilon transitions that must be performed after an input symbol is consumed
 	public let transitionsEpsilon: Dictionary<Key, Set<TransitionTarget>>;
 	// - A start state & stack symbol
@@ -62,6 +78,22 @@ struct PDA<Symbol: Hashable>: PDAProtocol {
 	/// States (from the common state) that signals acceptance
 	public let finals: Set<Int>;
 
+	public init(
+		transitionsSet: Dictionary<Key, Set<TransitionTable>> = [:],
+		transitionsEpsilon: Dictionary<Key, Set<TransitionTarget>> = [:],
+		initialStack: Set<State> = [],
+		finals: Set<Int> = []
+	) {
+		self.transitionsSet = transitionsSet
+		self.transitionsEpsilon = transitionsEpsilon
+		self.initialStack = initialStack
+		self.finals = finals
+	}
+
+	public var alphabet: Alphabet {
+		Alphabet(partitions: self.transitionsSet.values.flatMap { $0.flatMap(\.alphabet) })
+	}
+
 	public func contains(_ string: Array<Symbol>) -> Bool {
 		let input: any Sequence<Symbol> = string
 		return contains(input)
@@ -70,18 +102,13 @@ struct PDA<Symbol: Hashable>: PDAProtocol {
 	public func contains(_ input: some Sequence<Symbol>) -> Bool {
 		var currentState = initialStack;
 		for symbol in input {
-			let next = currentState.flatMap {
-				let state = $0;
-				let top = Key(state: $0.state, stack: $0.stack.last!);
-				let table = self.transitionsSet[top] ?? [];
-				return table.flatMap {
-					let v = $0[symbol];
-					if let v, state.stack.count > 0 {
-						let nextState = State(state: v.toState, stack: Array(state.stack[0..<state.stack.count-1]) + v.pushStack)
-						return [nextState]
-					} else {
-						return []
-					}
+			let next = currentState.flatMap { state -> [State] in
+				guard let stackTop = state.stack.last else { return [] }
+				let top = Key(state: state.state, stack: stackTop);
+				let tables = self.transitionsSet[top] ?? [];
+				return tables.compactMap { table in
+					guard let v = table[symbol: symbol] else { return nil }
+					return State(state: v.toState, stack: Array(state.stack.dropLast()) + v.pushStack)
 				}
 			};
 			currentState = self.followε(states: Set(next))
@@ -99,12 +126,14 @@ struct PDA<Symbol: Hashable>: PDAProtocol {
 		var i = 0;
 		while i < list.count {
 			let state = list[i];
-			let transitions = self.transitionsEpsilon[Key(state: state.state, stack: state.stack.last!)] ?? [];
-			for next in transitions {
-				let nextState = State(state: next.toState, stack: Array(state.stack[0..<state.stack.count-1]) + next.pushStack)
-				if(!expanded.contains(nextState)){
-					expanded.insert(nextState);
-					list.append(nextState);
+			if let stackTop = state.stack.last {
+				let transitions = self.transitionsEpsilon[Key(state: state.state, stack: stackTop)] ?? [];
+				for next in transitions {
+					let nextState = State(state: next.toState, stack: Array(state.stack.dropLast()) + next.pushStack)
+					if(!expanded.contains(nextState)){
+						expanded.insert(nextState);
+						list.append(nextState);
+					}
 				}
 			}
 			i += 1;
@@ -112,22 +141,25 @@ struct PDA<Symbol: Hashable>: PDAProtocol {
 		return expanded;
 	}
 
-	func get(states: Set<Int>, symbol: Symbol) -> [Symbol] {
+	public func get(states: Set<Int>, symbol: Symbol) -> [Symbol] {
 		// Placeholder implementation: return empty array
 		return []
 	}
 
-	func getAll(states: Set<Int>, symbol: Symbol) -> Set<Symbol> {
+	public func getAll(states: Set<Int>, symbol: Symbol) -> Set<Symbol> {
 		return Set<Symbol>(self.get(states: states, symbol: symbol));
 	}
-	func getAll(states: Set<Int>, string: any Sequence<Symbol>) -> Set<Symbol> {
+	public func getAll(states: Set<Int>, string: any Sequence<Symbol>) -> Set<Symbol> {
 		// Placeholder implementation: return empty set
 		return Set<Symbol>()
 	}
 
 	// If the PDA cannot be represented as a pattern, then this will throw
-	func toPattern<PatternType: SymbolClassPatternBuilder>() throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: SymbolClassPatternBuilder>(as: PatternType.Type? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == SymbolClass {
 		// Placeholder implementation: throw an error
 		throw ABNFExportError(message: "PDA to pattern conversion not implemented")
 	}
 }
+
+public typealias SymbolPDA<Symbol: Hashable> = PDA<SymbolAlphabet<Symbol>>;
+public typealias RangePDA<Symbol: BinaryInteger> = PDA<ClosedRangeAlphabet<Symbol>> where Symbol.Stride: SignedInteger;
