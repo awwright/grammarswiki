@@ -16,7 +16,7 @@ struct InputTestingView: View {
 	@State private var fsm_test_error: String? = nil
 	@State private var cfg_test_result: Bool? = nil
 	@State private var cfg_test_parse: ABNFRulelist<UInt32>.CFG.Parser? = nil
-	@State private var cfg_test_tree: ABNFRulelist<UInt32>.CFG.ParseTree? = nil
+	@State private var cfg_test_tree: ABNFRulelist<UInt32>.CFG.Parser.Tree? = nil
 
 	var body: some View {
 		Group {
@@ -84,7 +84,7 @@ struct InputTestingView: View {
 						}
 						Spacer()
 						let ruleNames = grammar.ruleNames;
-						ForEach(ruleNames, id: \.self) { (ruleName: ABNFRulelist<UInt32>.CFG.ParseTree.Variable) in
+						ForEach(ruleNames, id: \.self) { (ruleName: ABNFRulelist<UInt32>.CFG.Parser.Tree.Variable) in
 							let alts = grammar.rules[ruleName] ?? []
 							Text("\(ruleName)").font(.headline);
 							if alts.isEmpty {
@@ -93,7 +93,7 @@ struct InputTestingView: View {
 							ForEach(alts, id: \.self) { alt in
 								HStack {
 									Text("\t\u{2192} ")
-									ForEach(alt, id: \.self) { (token: ABNFRulelist<UInt32>.CFG.ParseTree.BodyElement) in
+									ForEach(alt, id: \.self) { (token: ABNFRulelist<UInt32>.CFG.Parser.Tree.BodyElement) in
 										switch token {
 											case .terminal(let sym): Text(charset.describe(sym)).monospaced()
 											case .nonterminal(let name): Text(name.description)
@@ -271,8 +271,8 @@ struct OctetInputField: View {
 }
 
 struct ParseTreeResult: View {
-	let result: ABNFRulelist<UInt32>.CFG.ParseTree;
-	let rule: ABNFRulelist<UInt32>.CFG.ParseTreeKey;
+	let result: ABNFRulelist<UInt32>.CFG.Parser.Tree;
+	let rule: ABNFRulelist<UInt32>.CFG.Parser.Slice;
 	@Environment(SelectedCharset.self) private var charset;
 	var body: some View {
 		let body = result.rules[rule]![0];
@@ -295,8 +295,8 @@ struct ParseTreeResult: View {
 }
 
 struct ParseTreeFlatten: View {
-	let result: ABNFRulelist<UInt32>.CFG.ParseTree;
-	let rule: ABNFRulelist<UInt32>.CFG.ParseTreeKey;
+	let result: ABNFRulelist<UInt32>.CFG.Parser.Tree;
+	let rule: ABNFRulelist<UInt32>.CFG.Parser.Slice;
 	@Environment(SelectedCharset.self) private var charset;
 	var body: some View {
 		let body = result.rules[rule]![0];

@@ -227,6 +227,19 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 		var expectedSymbols: Array<Array<ParseStateItem>>
 		var completed: Array<Array<ParseStateItem>>
 
+		/// A representation of a parse tree for the current CFG.
+		public typealias Tree = CFGNamed<Slice, Alphabet>;
+
+		///The production name in a ParseTree is the name of the production combined with substring slice information
+		public struct Slice: Hashable, CustomStringConvertible {
+			public let name: Variable;
+			public let offset: Int;
+			public let length: Int;
+			public var description: String {
+				"\(name)@\(offset)-\(offset+length)"
+			}
+		}
+
 		public struct ParseStateItem: Hashable, CustomStringConvertible {
 			public let production: Production
 			/// How many body elements have been parsed (zero through the element count inclusive)
@@ -400,9 +413,9 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 
 		/// Get a grammar that describes exactly the input, in every possible way that the grammar can process the input.
 		/// If any rule has multiple alternatives, then the parse is ambiguous.
-		public var parseForest: ParseTree {
+		public var parseForest: Tree {
 			let forestStart = start
-				.map { ParseTree.Variable(name: $0, offset: 0, length: len) }
+				.map { Tree.Variable(name: $0, offset: 0, length: len) }
 				.filter { vari in rootItems.contains(where: { vari.name == $0.production.name }) };
 			let items = completed.last!.filter { start.contains($0.production.name) && $0.isComplete && $0.offset == 0 };
 
@@ -411,7 +424,7 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 			var queue: Array<(ParseStateItem, Int)> = items.map { ($0, len) };
 
 			// The generated parse forest
-			var forest: Array<ParseTree.Production> = [];
+			var forest: Array<Tree.Production> = [];
 
 			var i = 0;
 			while i < queue.count {
@@ -422,7 +435,7 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 				// Iterate through the rules in forestRoot and add the rules that complete it
 				// Start at the completed items from the end and work backwards to the start
 				// There may be multiple such completions
-				var currentItems: Array<(Int, Array<ParseTree.BodyElement>, Array<(ParseStateItem, Int)>)> = [ (item_end, [], []) ];
+				var currentItems: Array<(Int, Array<Tree.BodyElement>, Array<(ParseStateItem, Int)>)> = [ (item_end, [], []) ];
 				while !currentItems.isEmpty {
 					let (inputOffset, sequence, newQueue) = currentItems.removeFirst();
 					let j = item.production.body.count - 1 - sequence.count;
@@ -430,7 +443,7 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 					if j < 0 {
 						// Only add this if the beginning reaches to the start of the completed sequence being matched
 						if inputOffset == item.offset {
-							let newProduction = ParseTree.Production(name: ParseTree.Variable(name: item.production.name, offset: item.offset, length: item_end-item.offset), body: sequence);
+							let newProduction = Tree.Production(name: Tree.Variable(name: item.production.name, offset: item.offset, length: item_end-item.offset), body: sequence);
 							if !forest.contains(newProduction) {
 								forest.append(newProduction);
 							}
@@ -460,7 +473,7 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 				}
 			}
 			// TODO: Ensure that the rules are listed in the same order as the original
-			return ParseTree(startSet: forestStart, productions: forest);
+			return Tree(startSet: forestStart, productions: forest);
 		}
 
 		/// List the symbols
@@ -474,19 +487,6 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 		}
 
 		// TODO: Add a function for getting a tree of the next symbols
-	}
-
-	/// A representation of a parse tree for the current CFG.
-	public typealias ParseTree = CFGNamed<ParseTreeKey, Alphabet>;
-
-	///The production name in a ParseTree is the name of the production combined with substring slice information
-	public struct ParseTreeKey: Hashable, CustomStringConvertible {
-		public let name: Variable;
-		public let offset: Int;
-		public let length: Int;
-		public var description: String {
-			"\(name)@\(offset)-\(offset+length)"
-		}
 	}
 
 	/// Get the language where each string is reversed, back-to-front and front-to-back
