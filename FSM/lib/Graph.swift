@@ -35,52 +35,55 @@ public struct AlgebraicGraph<Alphabet: AlphabetProtocol & Hashable> {
 		return Set(rulelist.indices.map { Node(graph: self, index: $0) });
 	}
 
+	public init() {
+		self.rulelist = [];
+	}
+
 	public init(rules: Array<Array<Array<Term>>>) {
 		// TODO: Verify that every term points to a real array index
 		self.init(rulelist: rules);
 	}
 
-	public init<T: Hashable>(cfg: CFGNamed<T, Alphabet>) {
-		// Go through `cfg` and assign each defined symbol to a rule index.
-		// A start symbol with no entry is the empty language.
-		// A referenced name with no definition is rejected.
-		var forwards = Dictionary<Int, T>();
-		var backwards = Array<T>();
+	public init<T: ParserSource>(cfg: T) where T.Alphabet == Alphabet {
+		self = Self.map(cfg: cfg).graph;
+	}
 
-		func assign(_ symbol: T) -> Int {
+	public static func map<T: ParserSource>(cfg: T) -> (graph: Self, nodes: Dictionary<T.Variable, Node>) where T.Alphabet == Alphabet {
+		// Walk `cfg` from its start symbols and assign each reached variable a rule index.
+		// A variable with no productions is the empty language.
+		var backwards = Array<T.Variable>();
+
+		func assign(_ symbol: T.Variable) -> Int {
 			if let existing = backwards.firstIndex(of: symbol) {
 				return existing;
 			}
 			let index = backwards.count;
 			backwards.append(symbol);
-			forwards[index] = symbol;
 			return index;
 		}
 
 		for symbol in cfg.start {
 			_ = assign(symbol);
 		}
-		for symbol in cfg.rules.keys {
-			_ = assign(symbol);
-		}
-		let rules: Array<Rule> = forwards.keys.sorted().map { index in
-			let symbol = forwards[index]!;
-			let alternatives = cfg.rules[symbol] ?? [];
-			return alternatives.map { alternative in
+		var rules: Array<Rule> = [];
+		var index = 0;
+		while index < backwards.count {
+			let symbol = backwards[index];
+			let alternatives = cfg.alternatives(for: symbol);
+			rules.append(alternatives.map { alternative in
 				alternative.map { element in
 					switch element {
 					case .terminal(let terminal):
 						return Term.literal(terminal);
 					case .nonterminal(let name):
-						guard let target = backwards.firstIndex(of: name) else {
-							preconditionFailure("rule is not defined");
-						}
-						return Term.rule(target);
+						return Term.rule(assign(name));
 					}
 				}
-			};
-		};
-		self.init(rulelist: rules);
+			});
+			index += 1;
+		}
+		let graph = self.init(rulelist: rules);
+		return (graph, Dictionary(uniqueKeysWithValues: backwards.enumerated().map{ ($0.element, Node(graph: graph, index: $0.offset)) }));
 	}
 
 	fileprivate init(rulelist: Array<Array<Array<Term>>>) {
@@ -138,6 +141,44 @@ public struct AlgebraicNode<Alphabet: AlphabetProtocol & Hashable> {
 
 	fileprivate let graph: Graph
 	fileprivate let index: Int
+
+	/// The empty language
+	public init() {
+		self.graph = Graph(rules: [[]]);
+		self.index = 0;
+	}
+
+	/// The empty language
+	fileprivate init(graph: Graph, index: Int) {
+		self.graph = graph;
+		self.index = index;
+	}
+
+	fileprivate init(rules: Array<Array<Array<Graph.Term>>>, index: Int = 0) {
+		self.graph = Graph(rules: rules);
+		self.index = index;
+	}
+
+	/// The empty language: one rule with no productions.
+	public static var empty: Self {
+		Self(rules: [[]]);
+	}
+
+	/// The language of the empty string: one rule with one empty production.
+	public static var epsilon: Self {
+		Self(rules: [[[]]]);
+	}
+
+	public init<T: ParserSource>(cfg: T) where T.Alphabet == Alphabet {
+		let (graph, nodes) = Graph.map(cfg: cfg);
+		precondition(cfg.start.count <= 1);
+		if cfg.start.isEmpty {
+			self = .init();
+		}
+		else {
+			self = nodes[cfg.start.first!]!;
+		}
+	}
 }
 
 extension AlgebraicNode: Hashable {
@@ -207,6 +248,33 @@ extension AlgebraicNode: ParserSource {
 
 extension AlgebraicNode {
 	public func toCFGArray() -> CFGArray<Alphabet> {
-		fatalError("Unimplemented");
+		precondition(graph.rulelist.indices.contains(index), "rule is not defined");
+		var order: Array<Int> = [index];
+		var seen: Set<Int> = [index];
+		var cursor = 0;
+		while cursor < order.count {
+			let rule = order[cursor];
+			cursor += 1;
+			for production in graph.rulelist[rule] {
+				for case .rule(let target) in production {
+					precondition(graph.rulelist.indices.contains(target), "rule \(target) is not defined");
+					if seen.insert(target).inserted {
+						order.append(target);
+					}
+				}
+			}
+		}
+		let remap = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) });
+		let rules: Array<CFGArray<Alphabet>.Rule> = order.map { rule in
+			graph.rulelist[rule].map { production in
+				production.map { term in
+					switch term {
+					case .literal(let symbol): .terminal(symbol);
+					case .rule(let target): .nonterminal(remap[target]!);
+					}
+				}
+			}
+		};
+		return CFGArray(start: 0, rules: rules);
 	}
 }

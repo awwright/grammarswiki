@@ -19,6 +19,81 @@ import FSM
 
 	@Test("creation from a CFG")
 	func init_cfg() throws {
+		let a = Self.symbol(1);
+		let b = Self.symbol(2);
+
+		let literal: CFG<Alphabet> = [
+			"S": [[.terminal(a)]],
+		];
+		#expect(Node(cfg: literal) == only([[[.literal(a)]]]));
+		#expect(Graph(cfg: literal).nodes == Graph(rules: [[[.literal(a)]]]).nodes);
+
+		let empty: CFG<Alphabet> = [
+			"S": [],
+		];
+		#expect(Node(cfg: empty) == Node.empty);
+		#expect(Graph(cfg: empty).nodes == Set([Node.empty]));
+
+		let epsilon: CFG<Alphabet> = [
+			"S": [[]],
+		];
+		#expect(Node(cfg: epsilon) == Node.epsilon);
+		#expect(Graph(cfg: epsilon).nodes == Set([Node.epsilon]));
+
+		let named: CFG<Alphabet> = [
+			"S": [[.nonterminal("A"), .terminal(b)]],
+			"A": [[.terminal(a)]],
+		];
+		let renamed: CFG<Alphabet> = [
+			"Start": [[.nonterminal("Letter"), .terminal(b)]],
+			"Letter": [[.terminal(a)]],
+		];
+		let expected = Graph(rules: [
+			[[.rule(1), .literal(b)]],
+			[[.literal(a)]],
+		]);
+		#expect(expected.nodes.contains(Node(cfg: named)));
+		#expect(Node(cfg: named) == Node(cfg: renamed));
+		#expect(Graph(cfg: named).nodes == expected.nodes);
+
+		let recursive: CFG<Alphabet> = [
+			"S": [[], [.terminal(a), .nonterminal("S")]],
+		];
+		#expect(Node(cfg: recursive) == only([[[], [.literal(a), .rule(0)]]]));
+
+		let unreachable = CFG<Alphabet>(start: "S", rules: [
+			"S": [[.terminal(a)]],
+			"B": [[.terminal(b)]],
+		]);
+		#expect(Graph(cfg: unreachable).nodes.count == 1);
+		#expect(Node(cfg: unreachable) == only([[[.literal(a)]]]));
+
+		let shared: CFG<Alphabet> = [
+			"S": [[.nonterminal("A"), .nonterminal("A")]],
+			"A": [[.terminal(a)]],
+		];
+		#expect(Graph(cfg: shared).nodes.count == 2);
+		let sharedExpected = Graph(rules: [
+			[[.rule(1), .rule(1)]],
+			[[.literal(a)]],
+		]);
+		#expect(sharedExpected.nodes.contains(Node(cfg: shared)));
+
+		let hole: CFG<Alphabet> = [
+			"S": [[.nonterminal("Missing")]],
+		];
+		let holeExpected = Graph(rules: [
+			[[.rule(1)]],
+			[],
+		]);
+		#expect(holeExpected.nodes.contains(Node(cfg: hole)));
+
+		let array = CFGArray<Alphabet>(start: 0, rules: [
+			[[.nonterminal(1), .terminal(b)]],
+			[[.terminal(a)]],
+		]);
+		#expect(Node(cfg: array) == Node(cfg: named));
+		#expect(Graph(cfg: array).nodes == expected.nodes);
 	}
 
 	@Test("Iterate over nodes in a graph")
