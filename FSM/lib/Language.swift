@@ -16,6 +16,14 @@ public protocol DecidableLanguage: FiniteAlphabetLanguage {
 	func contains(_ string: Array<Alphabet.Symbol>) -> Bool;
 }
 
+/// An interface to recursively iterate over the productions in a given grammar
+public protocol ParserSource: FiniteAlphabetLanguage where Alphabet: Hashable {
+	associatedtype Variable: Hashable
+	typealias Element = GrammarProductionBodyElement<Alphabet.SymbolClass, Variable>
+	var start: [Variable] { get }
+	func alternatives(for variable: Variable) -> [[Element]]
+}
+
 /// Denotes a known upper bound on the resources required to test membership of a string in a language
 ///
 /// Proportional to input length in symbols.

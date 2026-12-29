@@ -3,10 +3,11 @@
 /// This is the same language representation as ``CFGNamed``, except nonterminal symbols are
 /// stored the way ``DFA``/``NFA`` store states: each variable is an `Int` index into ``rules``.
 /// `rules[v]` is the list of alternatives for variable `v`.
-public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
+public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: ParserSource, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
 	public typealias Alphabet = Alphabet
 	public typealias Symbol = Alphabet.Symbol
 	public typealias SymbolClass = Alphabet.SymbolClass
+	public typealias Parser = FSM.Parser<Self>
 
 	/// An opaque index into ``rules``. The integer has no meaning except as an array index.
 	public typealias Variable = Int
@@ -191,6 +192,12 @@ public struct CFGArray<Alphabet: AlphabetProtocol & Hashable>: Hashable, Express
 
 		self.start = other.start.compactMap { varToInt[$0] };
 		self.rules = newRules;
+	}
+
+	/// Implements ``ParserSource.alternatives``
+	/// An index outside of ``rules`` has no alternatives.
+	public func alternatives(for variable: Variable) -> [[Element]] {
+		rules.indices.contains(variable) ? rules[variable] : []
 	}
 
 	private static func makeRules(start: [Variable], productions: [Production]) -> [Rule] {
@@ -549,8 +556,11 @@ extension CFGArray.Production: CFGProductionProtocol {
 
 extension CFGArray: DecidableLanguage {
 	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
-		// Major, temporary hack: convert to CFGNamed first, then call contains() on that
-		mapVariableName { $0 }.contains(string)
+		Parser(grammar: self, string: string).isCompleted;
+	}
+
+	public func parse(_ string: Array<Alphabet.Symbol>) -> Parser {
+		Parser(grammar: self, string: string)
 	}
 }
 

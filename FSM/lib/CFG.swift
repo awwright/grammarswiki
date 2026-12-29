@@ -12,10 +12,10 @@ public protocol CFGProductionProtocol: GrammarProductionProtocol {
 public typealias CFG<Alphabet: AlphabetProtocol> = CFGNamed<String, Alphabet>;
 
 /// A CFG where every rule has a name, and most operations produce a CFG with a predictable derivative name
-public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable>: FiniteAlphabetLanguage, CFGProtocol, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
+public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable>: FiniteAlphabetLanguage, CFGProtocol, ParserSource, Hashable, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
 	public typealias Symbol = Alphabet.Symbol
 	public typealias SymbolClass = Alphabet.SymbolClass
-	public typealias Parser = FSM.Parser<Variable, Alphabet>;
+	public typealias Parser = FSM.Parser<Self>;
 
 	public typealias Variable = Variable;
 	public typealias BodyElement = GrammarProductionBodyElement<SymbolClass, Variable>;
@@ -203,6 +203,11 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 		if elements.isEmpty { self.start = []; self.rules = [:]; return; }
 		self.start = [elements.first!.name];
 		self.rules = Self.makeRules(start: self.start, productions: elements);
+	}
+
+	/// Implements ``ParserSource.alternatives``
+	public func alternatives(for variable: Variable) -> [[Element]] {
+		rules[variable, default: []]
 	}
 
 	/// Recognise (accept or reject) the given string as being in the grammar
@@ -480,19 +485,28 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 /// A streaming parser
 ///
 /// In a more prefect world, this could just be a subclass of CFG (where the properties of CFG are copied to CFG.Parser)
-public struct Parser<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable> {
-	let grammar: CFGNamed<Variable, Alphabet>;
+public struct Parser<Grammar: ParserSource> {
+	let grammar: Grammar;
 	let start: Array<Variable>;
 	var len: Int
 	var i: Int = 0
-	var dict: Dictionary<Variable, Array<Alternative>>
 	var expectedVariables: Array<Array<ParseStateItem>>
 	var expectedVariablesDict: Array<Dictionary<Variable, Array<ParseStateItem>>>
 	var expectedSymbols: Array<Array<ParseStateItem>>
 	var completed: Array<Array<ParseStateItem>>
 
-	public typealias Alternative = CFGNamed<Variable, Alphabet>.Alternative;
-	public typealias Production = CFGNamed<Variable, Alphabet>.Production;
+	public typealias Variable = Grammar.Variable;
+	public typealias Alphabet = Grammar.Alphabet;
+	public typealias BodyElement = GrammarProductionBodyElement<Alphabet.SymbolClass, Variable>;
+	public typealias Alternative = Array<BodyElement>;
+
+	/// One alternative of a variable, paired with that variable, as tracked by the parse chart
+	public struct Production: Hashable {
+		public let name: Variable;
+		public let body: Alternative;
+		public var rhs: Alternative { body }
+	}
+
 	/// A representation of a parse tree for the current CFG.
 	public typealias Tree = CFGNamed<Slice, Alphabet>;
 
@@ -515,7 +529,7 @@ public struct Parser<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable> 
 		// TODO: Add an `end` property that stores the end position that this item matches, which would replace the `i` argument in Parser.addChart
 		// Computed properties
 		public var isComplete: Bool { progress == production.body.count }
-		public var expecting: Production.BodyElement? { progress < production.body.count ? production.body[progress] : nil }
+		public var expecting: BodyElement? { progress < production.body.count ? production.body[progress] : nil }
 		func next() -> Self { ParseStateItem(production: production, progress: progress + 1, offset: offset) }
 		public var description: String {
 			"\(self.production.name) @\(offset) →" + self.production.rhs.enumerated().map { (element_i, element) in
@@ -529,29 +543,16 @@ public struct Parser<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable> 
 		}
 	}
 
-	/// Create a parser for an empty language and empty string
-	fileprivate init() {
-		grammar = .init();
-		len = 0;
-		expectedVariables = [];
-		expectedVariablesDict = [];
-		expectedSymbols = [];
-		completed = [];
-		dict = [:];
-		start = [];
-	}
-
 	/// Create a parser for the given grammar parsing the empty string
-	fileprivate init(grammar: CFGNamed<Variable, Alphabet>) {
+	fileprivate init(grammar: Grammar) {
 		self.init(grammar: grammar, len: 0);
 	}
 
 	/// Create a parser for the given grammar, parsing a string of the given length.
 	///
 	/// The string can be provided by calling ``parseSymbol(_:)`` and signaling EOF with `parseSymbol(nil)`
-	fileprivate init(grammar: CFGNamed<Variable, Alphabet>, len: Int) {
+	fileprivate init(grammar: Grammar, len: Int) {
 		self.grammar = grammar;
-		dict = grammar.rules;
 		start = grammar.start;
 		self.len = len;
 		expectedVariables = Array(repeating: [], count: len + 1);
@@ -560,14 +561,14 @@ public struct Parser<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable> 
 		completed = Array(repeating: [], count: len + 1);
 		// Seed chart[0] with all productions for the start symbol (dot at 0, origin 0)
 		for name in grammar.start {
-			for alt in dict[name] ?? [] {
+			for alt in grammar.alternatives(for: name) {
 				addChart(i: 0, item: ParseStateItem(production: Production(name: name, body: alt), progress: 0, offset: 0));
 			}
 		}
 	}
 
 	/// Create a parser for the given grammar and parse the given string
-	init(grammar: CFGNamed<Variable, Alphabet>, string: Array<Alphabet.Symbol>) {
+	init(grammar: Grammar, string: Array<Alphabet.Symbol>) {
 		self.init(grammar: grammar, len: string.count);
 		for chr in string {
 			parseSymbol(chr);
@@ -611,7 +612,7 @@ public struct Parser<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable> 
 			while j < expectedVariables[i].count {
 				let item = expectedVariables[i][j];
 				guard let expecting = item.expecting, case .nonterminal(let name) = expecting else { fatalError() }
-				for alt in dict[name, default: []] {
+				for alt in grammar.alternatives(for: name) {
 					let predicted = ParseStateItem(production: Production(name: name, body: alt), progress: 0, offset: i);
 					if addChart(i: i, item: predicted) { added = true; }
 				}
