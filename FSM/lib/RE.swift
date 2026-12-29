@@ -10,7 +10,8 @@ public indirect enum REPattern<Symbol>: SymbolClassPatternBuilder, Hashable wher
 		.range([range])
 	}
 	
-	public typealias SymbolClass = ClosedRangeAlphabet<Symbol>.SymbolClass
+	public typealias Alphabet = ClosedRangeAlphabet<Symbol>
+	public typealias SymbolClass = Alphabet.SymbolClass
 	// An instance of this enum represents a set of sequences of symbols
 	public typealias Element = Array<Symbol>
 

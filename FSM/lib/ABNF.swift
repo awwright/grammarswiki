@@ -882,6 +882,7 @@ public struct ABNFRulename<Symbol>: ABNFExpression where Symbol: Comparable & Bi
 ///
 /// - Example: `"0" / "1" / "2"` is an alternation of three concatenations.
 public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where Symbol: Comparable & BinaryInteger & Hashable, Symbol.Stride: SignedInteger {
+	public typealias Alphabet = ClosedRangeAlphabet<Symbol>
 	public typealias Element = Array<Symbol>;
 
 	public let matches: [ABNFConcatenation<Symbol>]
@@ -1107,7 +1108,7 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 }
 
 extension ABNFAlternation: SymbolClassPatternBuilder {
-	public typealias SymbolClass = ClosedRangeAlphabet<Symbol>.SymbolClass
+	public typealias SymbolClass = Alphabet.SymbolClass
 	public static func symbol(range: SymbolClass) -> Self {
 		.init(matches: range.map {
 			ABNFNumVal(base: .hex, value: ABNFNumVal.Value.range($0)).asConcatenation

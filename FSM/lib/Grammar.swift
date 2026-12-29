@@ -1,7 +1,8 @@
 /// The most basic grammar: Constructs a language of a single-symbol string; and closed under union.
 // TODO: Conform AlphabetProtocol to SymbolGrammar
 public protocol SymbolGrammar {
-	associatedtype Symbol: Equatable
+	associatedtype Alphabet: AlphabetProtocol;
+	typealias Symbol = Alphabet.Symbol;
 
 	/// Creates an empty automaton that accepts no strings
 	init();
