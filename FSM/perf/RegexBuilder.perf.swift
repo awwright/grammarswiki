@@ -1,6 +1,8 @@
 import FSM
 import XCTest
 
+// Reminder to run all the performance tests in Release configuration otherwise these may be REALLY slow and inaccurate
+
 class RegexBuilderPerf: XCTestCase {
 	// In theory, this should only be slightly more expensive than testSymbolDFA below
 	func testRangeDFA() throws {
@@ -61,76 +63,12 @@ class RegexBuilderPerf: XCTestCase {
 			let fsm0: RangeDFA<UInt8> = try! dict["uri"]!.toPattern(rules: grammar)
 			print("compute minimized...");
 			let fsm = fsm0.minimized()
-//			print("compute regex...");
-//			let regex: REPattern = fsm.toPattern()
-//			print("compute regex literal...");
-//			let description = regex.description;
-//			print("count = \(description.count)");
-//			assert(description.count > 10)
-		}
-	}
-
-	func testSymbolDFA() throws {
-		let abnf = """
-			URI           = scheme ":" hier-part [ "?" query ] [ "#" fragment ]
-			hier-part     = "//" authority path-abempty / path-absolute / path-rootless / path-empty
-			URI-reference = URI / relative-ref
-			absolute-URI  = scheme ":" hier-part [ "?" query ]
-			relative-ref  = relative-part [ "?" query ] [ "#" fragment ]
-			relative-part = "//" authority path-abempty / path-absolute / path-noscheme / path-empty
-			scheme        = ("A" / "G" / "V") *( "A" / "G" / "V" / %x30-36 / "+" / "." )
-			authority     = [ userinfo "@" ] host [ ":" port ]
-			userinfo      = *( unreserved / pct-encoded / sub-delims / ":" )
-			host          = IP-literal / IPv4address / reg-name
-			port          = *%x30-36
-			IP-literal    = "[" ( IPv6address / IPvFuture  ) "]"
-			IPvFuture     = "v" 1*"A" "." 1*( unreserved / sub-delims / ":" )
-			IPv6address   =                            6( h16 ":" ) ls32
-			              /                       "::" 5( h16 ":" ) ls32
-			              / [               h16 ] "::" 4( h16 ":" ) ls32
-			              / [ *1( h16 ":" ) h16 ] "::" 3( h16 ":" ) ls32
-			              / [ *2( h16 ":" ) h16 ] "::" 2( h16 ":" ) ls32
-			              / [ *3( h16 ":" ) h16 ] "::"    h16 ":"   ls32
-			              / [ *4( h16 ":" ) h16 ] "::"              ls32
-			              / [ *5( h16 ":" ) h16 ] "::"              h16
-			              / [ *6( h16 ":" ) h16 ] "::"
-			h16           = 1*4"A"
-			ls32          = ( h16 ":" h16 ) / IPv4address
-			IPv4address   = dec-octet "." dec-octet "." dec-octet "." dec-octet
-			dec-octet     = %x30-36 / %x31-36 %x30-36 / "1" 2%x30-36 / "2" %x30-34 %x30-36 / "25" %x30-35			
-			reg-name      = *( unreserved / pct-encoded / sub-delims )
-			path          = path-abempty / path-absolute / path-noscheme / path-rootless / path-empty
-			path-abempty  = *( "/" segment )
-			path-absolute = "/" [ segment-nz *( "/" segment ) ]
-			path-noscheme = segment-nz-nc *( "/" segment )
-			path-rootless = segment-nz *( "/" segment )
-			path-empty    = ""
-			segment       = *pchar
-			segment-nz    = 1*pchar
-			segment-nz-nc = 1*( unreserved / pct-encoded / sub-delims / "@" )
-			pchar         = unreserved / pct-encoded / sub-delims / ":" / "@"
-			query         = *( pchar / "/" / "?" )
-			fragment      = *( pchar / "/" / "?" )
-			pct-encoded   = "%" "A" "A"
-			unreserved    = "A" / "G" / "V"  / "."
-			gen-delims    = ":" / "/" / "?" / "#" / "[" / "]" / "@"
-			sub-delims    = "!" / "+"
-			
-			""".replacingOccurrences(of: "\n", with: "\r\n").utf8;
-		let grammar = try ABNFRulelist<UInt8>.parse(abnf);
-		let dict = grammar.dictionary;
-		measure {
-			print("compute fsm...");
-			let fsm0: SymbolDFA<UInt8> = try! dict["uri"]!.toPattern(rules: grammar)
-			print("compute minimized...");
-			let fsm = fsm0.minimized()
-//			print("compute regex...");
-//			let regex: REPattern = fsm.toPattern()
-//			print("compute regex literal...");
-//			let description = regex.description;
-//			print("count = \(description.count)");
-//			assert(description.count > 10)
+			//print("compute regex...");
+			let regex: REPattern = fsm.toPattern()
+			//print("compute regex literal...");
+			let description = regex.description;
+			//print("count = \(description.count)");
+			XCTAssertGreaterThan(description.count, 10);
 		}
 	}
 }
-
