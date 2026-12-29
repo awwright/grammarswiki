@@ -1,6 +1,7 @@
 import Testing
 @testable import FSM
 
+@Suite("PDA Tests")
 struct PDATest {
     @Test("Empty PDA accepts empty string")
     func testEmptyPDA() async throws {

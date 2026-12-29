@@ -241,7 +241,6 @@ import Testing
 			#expect(!cfg.contains([0x61, 0x62]))
 		}
 	}
-
 	@Suite("reversed") struct CFGTests_reversed {
 		@Test("empty language")
 		func test_empty() async throws {
