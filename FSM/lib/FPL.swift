@@ -178,7 +178,7 @@ struct FPL<Symbol: Hashable & Comparable>: Hashable, Equatable, ExpressibleByArr
 		return Self(elements: result)
 	}
 
-	func toPattern<PatternType: SymbolClassPatternBuilder>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == Symbol {
+	func toPattern<PatternType: SymbolClassPatternBuilder & Equatable>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == Symbol {
 		dfa.toPattern(as: PatternType.self)
 	}
 

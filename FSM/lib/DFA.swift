@@ -43,7 +43,7 @@ extension DFAProtocol {
 ///   - `Element.Element`: The symbol type (e.g., `UInt8`), which must be `Hashable` and `Comparable`.
 ///
 /// - Note: States are represented by integers (`StateNo`), with `nil` as the "oblivion" (non-accepting sink) state.
-public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol, DecidableLanguage, RegularLanguageSetAlgebra, RegularPatternBuilder {
+public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol, DecidableLanguage, RegularLanguageSetAlgebra, RegularGrammar {
 	// TODO: Implement BidirectionalCollection
 
 	/// A partition might contain more than one symbols, represented with a different type.
@@ -1065,7 +1065,7 @@ public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol,
 //		return SymbolClassDFA<Target>(nfa: nfa)
 //	}
 
-	public func toPattern<PatternType: SymbolClassPatternBuilder>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == SymbolClass {
+	public func toPattern<PatternType: SymbolClassPatternBuilder & Equatable>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == SymbolClass {
 		// Make a new initial state at 0, epsilon transition to old initial state
 		// Create an empty new-final state at 1
 		// And add epsilon transitions for all old-final states to new-final state at 1

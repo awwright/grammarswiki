@@ -170,7 +170,7 @@ public struct AlgebraicNode<Alphabet: AlphabetProtocol & Hashable> {
 	}
 
 	public init<T: ParserSource>(cfg: T) where T.Alphabet == Alphabet {
-		let (graph, nodes) = Graph.map(cfg: cfg);
+		let (_, nodes) = Graph.map(cfg: cfg);
 		precondition(cfg.start.count <= 1);
 		if cfg.start.isEmpty {
 			self = .init();

@@ -1,5 +1,5 @@
 /// An abstraction of a regular language
-public protocol RegularLanguageProtocol: FiniteAlphabetLanguage, DecidableLanguage, ExpressibleByArrayLiteral, RegularPatternBuilder {
+public protocol RegularLanguageProtocol: FiniteAlphabetLanguage, DecidableLanguage, ExpressibleByArrayLiteral, RegularGrammar {
 	/// An Element is a list of symbols, so make each Element is itself a Collection
 	associatedtype Element: Collection
 
@@ -8,7 +8,8 @@ public protocol RegularLanguageProtocol: FiniteAlphabetLanguage, DecidableLangua
 }
 
 /// A regular language structure that provides set algebra operations
-public protocol RegularLanguageSetAlgebra: SetAlgebra, ExpressibleByArrayLiteral, RegularPatternBuilder {
+// This must be Equatable because this can compute the intersection
+public protocol RegularLanguageSetAlgebra: SetAlgebra, ExpressibleByArrayLiteral, RegularGrammar, Equatable {
 	/// Returns a DFA accepting the union of this DFA’s language and another’s.
 	/// Implements `SetAlgebra`
 	func union(_ other: __owned Self) -> Self

@@ -96,7 +96,7 @@ public indirect enum SimpleRegex<Symbol>: RegularPattern, SymbolClassPatternBuil
 		}
 	}
 
-	public func toPattern<PatternType: RegularPatternBuilder>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol {
 		switch self {
 			case .alternation(let array): return PatternType.union(array.map({ $0.toPattern(as: PatternType.self) }))
 			case .concatenation(let array): return PatternType.concatenate(array.map({ $0.toPattern(as: PatternType.self) }))

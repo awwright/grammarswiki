@@ -4,43 +4,50 @@ import Testing;
 // This file runs the same tests on a whole bunch of different conforming types.
 // Swift doesn't have an obvious way to do this, so there's lots of boilerplate in this file.
 
-private protocol RegularPatternBuilderData: RegularPatternBuilder {
+private protocol RegularGrammarTestData: RegularGrammar, Equatable {
 	associatedtype FSM: DFAProtocol;
 	var fsm: FSM { get };
 }
 
-extension ABNFAlternation: RegularPatternBuilderData {
+extension ABNFAlternation: RegularGrammarTestData {
 	typealias FSM = SymbolDFA<Symbol>;
 	var fsm: SymbolDFA<Symbol> { try! self.toPattern() }
 }
 
-extension DFA: RegularPatternBuilderData where Alphabet.Symbol: BinaryInteger, Alphabet.Element == SymbolClass {
+extension DFA: RegularGrammarTestData where Alphabet.Symbol: BinaryInteger, Alphabet.Element == SymbolClass {
 	typealias FSM = DFA<Alphabet>;
 	var fsm: FSM { self.toPattern() }
 }
 
-extension NFA: RegularPatternBuilderData where Alphabet.Symbol: BinaryInteger {
+extension NFA: RegularGrammarTestData where Alphabet.Symbol: BinaryInteger {
 	typealias FSM = DFA<Alphabet>;
 	var fsm: FSM { self.toDFA().fsm }
 }
 
-extension REPattern<UInt8>: RegularPatternBuilderData {
+extension REPattern<UInt8>: RegularGrammarTestData {
 	typealias FSM = SymbolDFA<UInt8>;
 	var fsm: SymbolDFA<UInt8> { self.toPattern() }
 }
 
-extension SimpleRegex: RegularPatternBuilderData {
+extension SimpleRegex: RegularGrammarTestData {
 	typealias FSM = SymbolDFA<Symbol>;
 	var fsm: SymbolDFA<Symbol> { self.toPattern() }
 }
 
-private struct RegularPatternBuilderTests {
+// TODO: Add
+// CFGNamed (maybe, if I can figure out how to generate rule names)
+// CFGArray
+// AlgebraicNode
+// PDA
+// Also maybe combine RegularPatternBuilder into RegularGrammar since I think all RegularGrammars are Equatable
+
+private struct RegularGrammarTests {
 	// "Pattern Type"
 	struct PT: CustomDebugStringConvertible {
-		var type: any RegularPatternBuilderData.Type
-		var symbols: Array<any RegularPatternBuilderData>
+		var type: any RegularGrammarTestData.Type
+		var symbols: Array<any RegularGrammarTestData>
 		var debugDescription: String { "\(type)" }
-		init<T: RegularPatternBuilderData>(_ type: T.Type, _ symbols: T...) {
+		init<T: RegularGrammarTestData>(_ type: T.Type, _ symbols: T...) {
 			self.type = type
 			self.symbols = symbols
 		}
@@ -56,9 +63,9 @@ private struct RegularPatternBuilderTests {
 		PT(SimpleRegex<UInt8>.self, .symbol(1), .symbol(2)),
 	];
 
-	@Test(arguments: RegularPatternBuilderTests.allTests)
+	@Test(arguments: RegularGrammarTests.allTests)
 	func toPattern_empty(_ helper: PT) {
-		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
+		func test<T: RegularGrammarTestData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
 			let beta = helper.symbols[1] as! T
 			#expect(T.empty == T.empty)
@@ -73,9 +80,9 @@ private struct RegularPatternBuilderTests {
 		test(helper.type)
 	}
 
-	@Test(arguments: RegularPatternBuilderTests.allTests)
+	@Test(arguments: RegularGrammarTests.allTests)
 	func test_epsilon(_ helper: PT) {
-		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
+		func test<T: RegularGrammarTestData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
 			let beta = helper.symbols[1] as! T
 			#expect(T.epsilon != T.empty)
@@ -90,9 +97,9 @@ private struct RegularPatternBuilderTests {
 		test(helper.type)
 	}
 
-	@Test(arguments: RegularPatternBuilderTests.allTests)
+	@Test(arguments: RegularGrammarTests.allTests)
 	func test_data(_ helper: PT) {
-		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
+		func test<T: RegularGrammarTestData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
 			let beta = helper.symbols[1] as! T
 			#expect(alpha != T.empty)
@@ -115,9 +122,9 @@ private struct RegularPatternBuilderTests {
 		test(helper.type)
 	}
 
-	@Test(arguments: RegularPatternBuilderTests.allTests)
+	@Test(arguments: RegularGrammarTests.allTests)
 	func test_union(_ helper: PT) {
-		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
+		func test<T: RegularGrammarTestData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
 			#expect(T.empty.union(T.empty).fsm == T.empty.fsm)
 			#expect(T.empty.union(T.epsilon).fsm == T.epsilon.fsm)
@@ -130,9 +137,9 @@ private struct RegularPatternBuilderTests {
 		test(helper.type)
 	}
 
-	@Test(arguments: RegularPatternBuilderTests.allTests)
+	@Test(arguments: RegularGrammarTests.allTests)
 	func test_concatenate(_ helper: PT) {
-		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
+		func test<T: RegularGrammarTestData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
 			let beta = helper.symbols[1] as! T
 			#expect(T.empty.concatenate(T.empty).fsm == T.empty.fsm)
@@ -147,9 +154,9 @@ private struct RegularPatternBuilderTests {
 		test(helper.type)
 	}
 
-	@Test(arguments: RegularPatternBuilderTests.allTests)
+	@Test(arguments: RegularGrammarTests.allTests)
 	func test_star(_ helper: PT) {
-		func test<T: RegularPatternBuilderData>(_ type: T.Type) {
+		func test<T: RegularGrammarTestData>(_ type: T.Type) {
 			let alpha = helper.symbols[0] as! T
 			#expect(T.empty.star().fsm == T.empty.fsm.star())
 			#expect(T.epsilon.star().fsm == T.epsilon.fsm.star())
