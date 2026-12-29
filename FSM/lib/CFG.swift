@@ -210,15 +210,6 @@ public struct CFGNamed<Variable: Hashable, Alphabet: AlphabetProtocol & Hashable
 		rules[variable, default: []]
 	}
 
-	/// Recognise (accept or reject) the given string as being in the grammar
-	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
-		Parser(grammar: self, string: string).isCompleted;
-	}
-
-	public func parse(_ string: Array<Alphabet.Symbol>) -> Parser {
-		Parser(grammar: self, string: string)
-	}
-
 	/// Get the language where each string is reversed, back-to-front and front-to-back
 	///
 	/// Keep in mind this will also change left tail recursion to the right, etc

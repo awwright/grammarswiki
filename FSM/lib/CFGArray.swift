@@ -554,16 +554,6 @@ extension CFGArray.Production: CFGProductionProtocol {
 	}
 }
 
-extension CFGArray: DecidableLanguage {
-	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
-		Parser(grammar: self, string: string).isCompleted;
-	}
-
-	public func parse(_ string: Array<Alphabet.Symbol>) -> Parser {
-		Parser(grammar: self, string: string)
-	}
-}
-
 // This could mean a few different things! This could be:
 // - the lexicographic sort order of the order this CFG produces strings
 // - the sort order of the strings compared alphabetically (like DFA does)

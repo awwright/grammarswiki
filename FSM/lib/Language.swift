@@ -17,11 +17,22 @@ public protocol DecidableLanguage: FiniteAlphabetLanguage {
 }
 
 /// An interface to recursively iterate over the productions in a given grammar
-public protocol ParserSource: FiniteAlphabetLanguage where Alphabet: Hashable {
+public protocol ParserSource: DecidableLanguage where Alphabet: Hashable {
 	associatedtype Variable: Hashable
 	typealias Element = GrammarProductionBodyElement<Alphabet.SymbolClass, Variable>
 	var start: [Variable] { get }
 	func alternatives(for variable: Variable) -> [[Element]]
+}
+
+extension ParserSource {
+	/// Recognise (accept or reject) the given string as being in the grammar
+	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
+		Parser(grammar: self, string: string).isCompleted;
+	}
+
+	public func parse(_ string: Array<Alphabet.Symbol>) -> Parser<Self> {
+		Parser(grammar: self, string: string)
+	}
 }
 
 /// Denotes a known upper bound on the resources required to test membership of a string in a language

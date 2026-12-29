@@ -186,10 +186,22 @@ extension AlgebraicNode: Hashable {
 	}
 }
 
-extension AlgebraicNode: DecidableLanguage {
-	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
-		// FIXME: Write a native implementation
-		toCFGArray().contains(string)
+extension AlgebraicNode: ParserSource {
+	public typealias Variable = Self
+	public var start: [AlgebraicNode<Alphabet>] { [self] }
+	public func alternatives(for variable: AlgebraicNode<Alphabet>) -> Array<Array<Element>> {
+		// Verify that the provided node is in the same graph as this node, the only time there will be good performance
+		precondition(variable.graph == self.graph);
+		return variable.graph.rulelist[variable.index].map { production in
+			production.map { term in
+				switch term {
+				case .literal(let symbol):
+					return Element.terminal(symbol);
+				case .rule(let index):
+					return Element.nonterminal(Self(graph: variable.graph, index: index));
+				}
+			}
+		};
 	}
 }
 
