@@ -43,7 +43,7 @@ extension SimpleRegex: RegularGrammarTestData {
 
 private struct RegularGrammarTests {
 	// "Pattern Type"
-	struct PT: CustomDebugStringConvertible {
+	struct PT: CustomDebugStringConvertible, @unchecked Sendable {
 		var type: any RegularGrammarTestData.Type
 		var symbols: Array<any RegularGrammarTestData>
 		var debugDescription: String { "\(type)" }

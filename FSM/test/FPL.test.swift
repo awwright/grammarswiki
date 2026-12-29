@@ -381,12 +381,17 @@ private func set(_ strs: String...) -> Set<Array<Character>>{
 		//print(chars.map { $0.map { String($0) } })
 		let json_char: FPL<Character> = StringFPL(partitions: json_char_parts.map { Set($0) });
 		let json_seq = json_char.repeating(0...2);
-//		for part in json_seq.partitions {
-//			for string in part {
-//				print(String(string), terminator: " / ")
-//			}
-//			print("")
-//		}
+		let json_encodings: Array<Array<Character>> = (0x61...0x7A).flatMap { c in
+			[ Array(String(UnicodeScalar(UInt8(c)))), Array("\\u00" + String(c, radix: 16)) ]
+		};
+		var json_expected: Set<Array<Character>> = [[]];
+		json_expected.formUnion(json_encodings);
+		for first in json_encodings {
+			for second in json_encodings {
+				json_expected.insert(first + second);
+			}
+		}
+		#expect(json_seq.elements == json_expected);
 		// Next, create a URI encoded version of strings
 		var uri_char_parts: Array<Array<Array<Character>>> = [];
 		func uriesc(_ c: Int) -> Array<Array<Character>> {
@@ -406,11 +411,16 @@ private func set(_ strs: String...) -> Set<Array<Character>>{
 		//uri_char_parts += (0x7B...0x7F).map { literal($0) + uriesc($0) }; // symbols
 		let uri_char: FPL<Character> = StringFPL(partitions: uri_char_parts.map { Set($0) });
 		let uri_seq = uri_char.repeating(0...2);
-//		for part in uri_seq.partitions {
-//			for string in part {
-//				print(String(string), terminator: " / ")
-//			}
-//			print("")
-//		}
+		let uri_encodings: Array<Array<Character>> = (0x61...0x7A).flatMap { c in
+			[ Array(String(UnicodeScalar(UInt8(c)))), Array("%" + String(c, radix: 16)) ]
+		};
+		var uri_expected: Set<Array<Character>> = [[]];
+		uri_expected.formUnion(uri_encodings);
+		for first in uri_encodings {
+			for second in uri_encodings {
+				uri_expected.insert(first + second);
+			}
+		}
+		#expect(uri_seq.elements == uri_expected);
 	}
 }
