@@ -15,8 +15,8 @@
 /// - Hashable and Equatable
 /// - Computations performed on top of these surfaces
 /// - Arbitrary information in debug descriptions
-public struct AlgebricGraph<Alphabet: AlphabetProtocol & Hashable> {
-	public typealias Node = AlgebricNode<Alphabet>
+public struct AlgebraicGraph<Alphabet: AlphabetProtocol & Hashable> {
+	public typealias Node = AlgebraicNode<Alphabet>
 
 	/// An arrow to a value in the graph.
 	///
@@ -117,7 +117,7 @@ public struct AlgebricGraph<Alphabet: AlphabetProtocol & Hashable> {
 	}
 }
 
-extension AlgebricGraph: Hashable {
+extension AlgebraicGraph: Hashable {
 	public static func == (lhs: Self, rhs: Self) -> Bool {
 		if lhs.rulelist == rhs.rulelist {
 			return true;
@@ -133,14 +133,14 @@ extension AlgebricGraph: Hashable {
 /// A particular Node, defined in terms of underlying storage
 ///
 /// The value is the encoding of the whole graph paired with the slot. Two slots of one encoding are different variables. The same slot of the same encoding is the same variable, including when another constructor built it. A variable has no public initializer.
-public struct AlgebricNode<Alphabet: AlphabetProtocol & Hashable> {
-	public typealias Graph = AlgebricGraph<Alphabet>
+public struct AlgebraicNode<Alphabet: AlphabetProtocol & Hashable> {
+	public typealias Graph = AlgebraicGraph<Alphabet>
 
 	fileprivate let graph: Graph
 	fileprivate let index: Int
 }
 
-extension AlgebricNode: Hashable {
+extension AlgebraicNode: Hashable {
 	public static func == (lhs: Self, rhs: Self) -> Bool {
 		if lhs.graph.rulelist == rhs.graph.rulelist && lhs.index == rhs.index {
 			// The same item in the same array is the same node
@@ -186,14 +186,14 @@ extension AlgebricNode: Hashable {
 	}
 }
 
-extension AlgebricNode: DecidableLanguage {
+extension AlgebraicNode: DecidableLanguage {
 	public func contains(_ string: Array<Alphabet.Symbol>) -> Bool {
 		// FIXME: Write a native implementation
 		toCFGArray().contains(string)
 	}
 }
 
-extension AlgebricNode {
+extension AlgebraicNode {
 	public func toCFGArray() -> CFGArray<Alphabet> {
 		fatalError("Unimplemented");
 	}

@@ -3,8 +3,8 @@ import FSM
 
 class AlgebraicGraphPerformance: XCTestCase {
 	typealias Alphabet = ClosedRangeAlphabet<UInt8>;
-	typealias Graph = AlgebricGraph<Alphabet>;
-	typealias Node = AlgebricNode<Alphabet>;
+	typealias Graph = AlgebraicGraph<Alphabet>;
+	typealias Node = AlgebraicNode<Alphabet>;
 
 	private static func symbol(_ value: UInt8) -> Alphabet.SymbolClass {
 		Alphabet.symbol(value)
