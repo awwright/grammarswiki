@@ -5,7 +5,7 @@
 // - Collapse these into a single, repeated element. It's OK to use a naive algorithm for now, something is better than nothing.
 
 /// A parser for a common form of regular expressions
-public indirect enum REPattern<Symbol>: SymbolClassPatternBuilder, Hashable where Symbol: BinaryInteger & Strideable, Symbol.Stride: SignedInteger {
+public indirect enum REPattern<Symbol>: RegularGrammar, Hashable where Symbol: BinaryInteger & Strideable, Symbol.Stride: SignedInteger {
 	public static func range(_ range: ClosedRange<Symbol>) -> REPattern<Symbol> {
 		.range([range])
 	}
@@ -32,10 +32,6 @@ public indirect enum REPattern<Symbol>: SymbolClassPatternBuilder, Hashable wher
 	// MARK: Static functions
 	public static func singleton(_ element: Symbol) -> REPattern<Symbol> {
 		.range([element...element])
-	}
-
-	public static func symbol(range: ClosedRangeAlphabet<Symbol>.SymbolClass) -> REPattern<Symbol> {
-		Self.range(range)
 	}
 
 	// MARK: Computed properties

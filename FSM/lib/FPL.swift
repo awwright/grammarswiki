@@ -100,10 +100,6 @@ struct FPL<Symbol: Hashable & Comparable>: Hashable, Equatable, ExpressibleByArr
 		Self(elements: Set([[element]]))
 	}
 
-	static func symbol(range: Symbol) -> Self {
-		Self(elements: Set([[range]]))
-	}
-
 	func optional() -> Self {
 		self.union(Self(elements: Set([[]])))
 	}
@@ -178,7 +174,7 @@ struct FPL<Symbol: Hashable & Comparable>: Hashable, Equatable, ExpressibleByArr
 		return Self(elements: result)
 	}
 
-	func toPattern<PatternType: SymbolClassPatternBuilder & Equatable>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == Symbol {
+	func toPattern<PatternType: RegularGrammar & Equatable>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet.SymbolClass == Symbol {
 		dfa.toPattern(as: PatternType.self)
 	}
 

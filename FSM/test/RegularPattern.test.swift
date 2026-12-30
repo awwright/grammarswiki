@@ -57,7 +57,7 @@ private struct RegularGrammarTests {
 		PT(SymbolDFA<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(NFA<SymbolAlphabet<UInt8>>.self, .singleton(1), .singleton(2)),
 		PT(RangeDFA<UInt8>.self, .singleton(1), .singleton(2)),
-		PT(RangeDFA<UInt8>.self, .symbol(range: [0...3, 8...9]), .symbol(range: [4...7])),
+		PT(RangeDFA<UInt8>.self, .range([0...3, 8...9]), .range([4...7])),
 		PT(REPattern<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(SimpleRegex<UInt8>.self, .singleton(1), .singleton(2)),
 	];

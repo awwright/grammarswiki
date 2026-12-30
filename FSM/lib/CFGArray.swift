@@ -578,12 +578,16 @@ extension CFGArray: FiniteAlphabetLanguage {
 }
 
 extension CFGArray: RegularGrammar {
-	// Union
-	public static func union(_ elements: Array<Self>) -> Self {
+	public static func singleton(_ element: Alphabet.Symbol) -> Self {
 		fatalError("Unimplemented")
 	}
 
-	public static func singleton(_ element: Alphabet.Symbol) -> Self {
+	public static func range(_ element: Alphabet.SymbolClass) -> CFGArray<Alphabet> {
+		fatalError("Unimplemented")
+	}
+
+	// Union
+	public static func union(_ elements: Array<Self>) -> Self {
 		fatalError("Unimplemented")
 	}
 

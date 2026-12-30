@@ -438,6 +438,15 @@ public struct NFA<Alphabet: AlphabetProtocol>: NFAProtocol, DecidableLanguage {
 		)
 	}
 
+	public static func range(_ element: Alphabet.SymbolClass) -> Self {
+		return Self(
+			states: [[element: [1]], [:]],
+			epsilon: [[], []],
+			initials: [ 0 ],
+			finals: [ 1 ]
+		)
+	}
+
 	/// Adds the empty string to the set of accepted elements
 	public func optional() -> Self {
 		// Append a single state that is both a start and final state.

@@ -169,13 +169,6 @@ private func set(_ strs: String...) -> Set<Array<Character>>{
 	}
 
 	@Test
-	static func test_symbol_range() {
-		// Since Character not Strideable, but function is same as symbol
-		let lang = StringFPL.symbol(range: "a".first!)
-		#expect(lang.elements == Set([Array("a")]))
-	}
-
-	@Test
 	func test_optional() {
 		let a: StringFPL = [ set("A", "a"), set("B", "b") ]
 		let opt = a.optional()

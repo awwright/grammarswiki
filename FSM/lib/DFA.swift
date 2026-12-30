@@ -708,9 +708,9 @@ public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol,
 		)
 	}
 
-	public static func symbol(range: Alphabet.SymbolClass) -> Self {
+	public static func range(_ element: Alphabet.SymbolClass) -> Self {
 		return Self(
-			states: [[range: 1], [:]],
+			states: [[element: 1], [:]],
 			initial: 0,
 			finals: [ 1 ]
 		)
@@ -1065,7 +1065,7 @@ public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol,
 //		return SymbolClassDFA<Target>(nfa: nfa)
 //	}
 
-	public func toPattern<PatternType: SymbolClassPatternBuilder & Equatable>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == SymbolClass {
+	public func toPattern<PatternType: RegularGrammar & Equatable>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet.SymbolClass == SymbolClass {
 		// Make a new initial state at 0, epsilon transition to old initial state
 		// Create an empty new-final state at 1
 		// And add epsilon transitions for all old-final states to new-final state at 1
@@ -1141,7 +1141,7 @@ public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol,
 			// Renumber the states accordingly
 			oldTable.forEach {
 				(symbol, target) in
-				newTable[target + 2] = newTable[target + 2, default: PatternType.empty].union(PatternType.symbol(range: symbol))
+				newTable[target + 2] = newTable[target + 2, default: PatternType.empty].union(PatternType.range(symbol))
 			}
 
 			// If the state was a final state, add an epsilon transition to state 1
@@ -1289,9 +1289,6 @@ extension DFA where Symbol == Character {
 		self.formSymmetricDifference(Self(verbatim: member));
 		return member;
 	}
-}
-
-extension DFA: SymbolClassPatternBuilder where Symbol: Comparable {
 }
 
 public typealias SymbolDFA<Symbol: Hashable> = DFA<SymbolAlphabet<Symbol>>;

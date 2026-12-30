@@ -155,7 +155,7 @@ public struct PDA<Alphabet: AlphabetProtocol & Hashable>: PDAProtocol, Hashable 
 	}
 
 	// If the PDA cannot be represented as a pattern, then this will throw
-	public func toPattern<PatternType: SymbolClassPatternBuilder>(as: PatternType.Type? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.SymbolClass == SymbolClass {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet.SymbolClass == SymbolClass {
 		// Placeholder implementation: throw an error
 		throw ABNFExportError(message: "PDA to pattern conversion not implemented")
 	}

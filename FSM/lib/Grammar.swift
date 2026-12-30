@@ -16,6 +16,11 @@ public protocol SymbolGrammar {
 	/// - Returns: A pattern accepting the given symbol
 	static func singleton(_ element: Symbol) -> Self
 
+	/// Creates a pattern that accepts any single symbol in the given SymbolClass
+	/// - Parameter element: The symbol class to turn into a regular expression
+	/// - Returns: A pattern accepting any symbol in the given class
+	static func range(_ element: Alphabet.SymbolClass) -> Self
+
 	/// Creates a pattern accepting the union of the languages defined by the given patterns.
 	/// - Parameter elements: An array of patterns to union with this one.
 	/// - Returns: A pattern accepting any sequence accepted by at least one of the input patterns.

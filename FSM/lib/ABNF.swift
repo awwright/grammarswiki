@@ -1015,6 +1015,12 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 		return ABNFNumVal<Symbol>(base: .hex, value: .range(range)).asAlternation
 	}
 
+	public static func range(_ element: Alphabet.SymbolClass) -> ABNFAlternation<Symbol> {
+		.init(matches: element.map {
+			ABNFNumVal(base: .hex, value: ABNFNumVal.Value.range($0)).asConcatenation
+		})
+	}
+
 	public func union(_ other: Self) -> Self {
 		// Iterate over other and try to merge it with an existing element if possible, otherwise append to the end.
 		var newMatches = self.asAlternation.matches;
@@ -1104,15 +1110,6 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 		}
 
 		return (ABNFAlternation(matches: concatenations), remainder)
-	}
-}
-
-extension ABNFAlternation: SymbolClassPatternBuilder {
-	public typealias SymbolClass = Alphabet.SymbolClass
-	public static func symbol(range: SymbolClass) -> Self {
-		.init(matches: range.map {
-			ABNFNumVal(base: .hex, value: ABNFNumVal.Value.range($0)).asConcatenation
-		})
 	}
 }
 
