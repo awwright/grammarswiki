@@ -9,15 +9,3 @@ public protocol SymbolClassPatternBuilder: RegularGrammar where Symbol: Comparab
 	/// Construct an instance of the pattern that matches any symbol in ``range``
 	static func symbol(range: SymbolClass) -> Self
 }
-
-/// Indicates that the conforming structure can be exported to a RegularPatternProtocol object
-public protocol RegularPattern where Symbol: Hashable {
-	/// The type of individual symbols in the sequence, which must be hashable for set-like operations.
-	associatedtype Symbol;
-
-	func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?) -> PatternType where PatternType.Symbol == Symbol;
-
-	/// Get exactly symbols used in the pattern
-	var alphabet: Set<Symbol> { get }
-}
-

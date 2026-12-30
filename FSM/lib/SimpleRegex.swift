@@ -1,7 +1,7 @@
 /// A very simple implementation of RegularPatternProtocol. Likely the simplest possible implementation.
 /// For example, it doesn't support repetition operators except kleene star (required for infinity).
 /// An optional element is represented as an alternation with the empty string.
-public indirect enum SimpleRegex<Symbol>: RegularPattern, SymbolClassPatternBuilder, Hashable where Symbol: BinaryInteger {
+public indirect enum SimpleRegex<Symbol>: RegularGrammar, SymbolClassPatternBuilder, Hashable where Symbol: BinaryInteger {
 	public typealias Alphabet = SymbolAlphabet<Symbol>
 	public typealias SymbolClass = Alphabet.SymbolClass
 	public typealias Element = Array<SymbolClass>
