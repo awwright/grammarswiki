@@ -578,25 +578,108 @@ extension CFGArray: FiniteAlphabetLanguage {
 }
 
 extension CFGArray: RegularGrammar {
+	/// The empty language: no start symbols.
+	public static var empty: Self {
+		Self();
+	}
+
+	/// The language of the empty string: one rule with one empty production.
+	public static var epsilon: Self {
+		Self(start: 0, rules: [[[]]]);
+	}
+
 	public static func singleton(_ element: Alphabet.Symbol) -> Self {
-		fatalError("Unimplemented")
+		Self(start: 0, rules: [[[.terminal(Alphabet.symbol(element))]]])
 	}
 
-	public static func range(_ element: Alphabet.SymbolClass) -> CFGArray<Alphabet> {
-		fatalError("Unimplemented")
+	public static func range(_ element: Alphabet.SymbolClass) -> Self {
+		Self(start: 0, rules: [[[.terminal(element)]]])
 	}
 
-	// Union
+	/// No operands is the empty language. One operand is that grammar. More than one operand is a new rule with one alternative per operand. A definition is not spliced in.
 	public static func union(_ elements: Array<Self>) -> Self {
-		fatalError("Unimplemented")
+		switch elements.count {
+		case 0: .empty;
+		case 1: elements[0];
+		default: Self.introduced(elements) { refs in refs.map { [$0] }; };
+		}
 	}
 
+	/// No operands is the empty string. One operand is that grammar. More than one operand is a new rule whose one alternative is the operands in order. A definition is not spliced in.
 	public static func concatenate(_ elements: [CFGArray<Alphabet>]) -> CFGArray<Alphabet> {
-		fatalError("Unimplemented")
+		switch elements.count {
+		case 0: .epsilon;
+		case 1: elements[0];
+		default: Self.introduced(elements) { [$0]; };
+		}
 	}
 
-	// Kleene Star
+	/// The empty string, or `self` followed by this rule. One new rule is added. `self` is not spliced in.
 	public func star() -> Self {
-		fatalError("Unimplemented")
+		Self.introduced([self]) { [[], [$0[0], .nonterminal(0)]] }
+	}
+
+	/// A new CFG whose alternatives are `productions` that references rules from the given `operands`
+	///
+	/// `productions` receives one reference per operand. The new rule is index 0, so a production may refer to `.nonterminal(0)` for that rule. Equal operands share one slot. A definition is copied by reference, not spliced. An operand with no start symbols is imported as a rule with no productions. An operand with more than one start symbol is imported behind a wrapper rule.
+	private static func introduced(
+		_ operands: Array<Self>,
+		_ productions: (Array<BodyElement>) -> Rule
+	) -> Self {
+		var rules: Array<Rule> = [[]];
+		var placed: Array<(grammar: Self, ref: BodyElement)> = [];
+		var refs: Array<BodyElement> = [];
+		refs.reserveCapacity(operands.count);
+
+		for operand in operands {
+			if let existing = placed.first(where: { $0.grammar == operand }) {
+				refs.append(existing.ref);
+				continue;
+			}
+			let offset = rules.count;
+			var copied = operand.rules;
+			var maxV = copied.count - 1;
+			for v in operand.start {
+				maxV = Swift.max(maxV, v);
+			}
+			for rule in copied {
+				for production in rule {
+					for element in production {
+						if let target = element.asNonterminal {
+							maxV = Swift.max(maxV, target);
+						}
+					}
+				}
+			}
+			if maxV >= copied.count {
+				copied.append(contentsOf: Array(repeating: [], count: maxV - copied.count + 1));
+			}
+			for rule in copied {
+				rules.append(rule.map { production in
+					production.map { element in
+						switch element {
+						case .terminal(let symbol): .terminal(symbol);
+						case .nonterminal(let target): .nonterminal(target + offset);
+						}
+					}
+				});
+			}
+			let ref: BodyElement;
+			if operand.start.count == 1 {
+				ref = .nonterminal(operand.start[0] + offset);
+			} else {
+				let wrapper = rules.count;
+				if operand.start.isEmpty {
+					rules.append([]);
+				} else {
+					rules.append(operand.start.map { [.nonterminal($0 + offset)] });
+				}
+				ref = .nonterminal(wrapper);
+			}
+			placed.append((operand, ref));
+			refs.append(ref);
+		}
+		rules[0] = productions(refs);
+		return Self(start: 0, rules: rules);
 	}
 }

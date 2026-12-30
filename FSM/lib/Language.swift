@@ -35,6 +35,272 @@ extension ParserSource {
 	}
 }
 
+extension ParserSource {
+	/// Convert the grammar to a regular pattern, if possible
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil) throws -> PatternType where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		try toPattern(rules: start);
+	}
+
+	/// Convert the given rules in the grammar to a regular pattern, if possible
+	///
+	/// Throws an error if no such pattern exists
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Array<Variable>) throws -> PatternType where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		/// First, get a list of the rules to build patterns for
+		var ordering = rules;
+		var i = 0;
+		while i < ordering.count {
+			let current = ordering[i];
+			let prods = alternatives(for: current);
+			if prods.isEmpty {
+				i += 1;
+				continue;
+			}
+			for prod in prods {
+				for sym in prod {
+					if case .nonterminal(let name) = sym, !ordering.contains(name) {
+						ordering.append(name);
+					}
+				}
+			}
+			i += 1;
+		}
+
+		var graph: Dictionary<Variable, Array<Variable>> = [:];
+		var reverse: Dictionary<Variable, Array<Variable>> = [:];
+		for name in ordering {
+			graph[name] = [];
+			reverse[name] = [];
+		}
+		for name in ordering {
+			for prod in alternatives(for: name) {
+				for case .nonterminal(let target) in prod {
+					graph[name, default: []].append(target);
+					reverse[target, default: []].append(name);
+				}
+			}
+		}
+
+		var visited: Set<Variable> = [];
+		var finishOrder: Array<Variable> = [];
+		func visit(_ name: Variable) {
+			if visited.insert(name).inserted == false { return }
+			for target in graph[name] ?? [] {
+				visit(target);
+			}
+			finishOrder.append(name);
+		}
+		for name in ordering {
+			visit(name);
+		}
+
+		visited = [];
+		var components: Array<Array<Variable>> = [];
+		func assign(_ name: Variable, _ component: inout Array<Variable>) {
+			if visited.insert(name).inserted == false { return }
+			component.append(name);
+			for target in reverse[name] ?? [] {
+				assign(target, &component);
+			}
+		}
+		for name in finishOrder.reversed() {
+			if visited.contains(name) { continue }
+			var component: Array<Variable> = [];
+			assign(name, &component);
+			components.append(component);
+		}
+
+		var intermediate: Dictionary<Variable, PatternType> = [:];
+		for component in components.reversed() {
+			let members = Set(component);
+			let recursive = component.count > 1 || component.contains { name in
+				alternatives(for: name).contains { prod in prod.contains { $0.asNonterminal == name } };
+			};
+			if recursive {
+				try solveRegularComponent(component, members: members, intermediate: &intermediate);
+			} else {
+				let name = component[0];
+				intermediate[name] = try pattern(for: name, intermediate: intermediate);
+			}
+		}
+
+		return PatternType.union(try rules.map {
+			guard let result = intermediate[$0] else {
+				throw ABNFExportError(message: "No rule named \($0)");
+			}
+			return result;
+		});
+	}
+
+	private func pattern<PatternType: RegularGrammar>(
+		for name: Variable,
+		intermediate: Dictionary<Variable, PatternType>
+	) throws -> PatternType where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		let prods = alternatives(for: name);
+		if prods.isEmpty {
+			return PatternType.empty;
+		}
+		var alts: Array<PatternType> = [];
+		for prod in prods {
+			alts.append(try concatenate(prod, intermediate: intermediate));
+		}
+		return PatternType.union(alts);
+	}
+
+	private func concatenate<PatternType: RegularGrammar>(
+		_ body: Array<Element>,
+		intermediate: Dictionary<Variable, PatternType>
+	) throws -> PatternType where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		if body.isEmpty {
+			return PatternType.epsilon;
+		}
+		let parts: Array<PatternType> = try body.map { elem in
+			switch elem {
+				case .nonterminal(let nt):
+					guard let p = intermediate[nt] else {
+						throw ABNFExportError(message: "Cyclic nonterminal \(nt) found");
+					}
+					return p;
+				case .terminal(let t):
+					return PatternType.range(t);
+			}
+		};
+		return PatternType.concatenate(parts);
+	}
+
+	/// Solve one recursive strongly connected component as a regular grammar.
+	///
+	/// Every production in the component must be uniformly left-linear or uniformly right-linear. Nonterminals outside the component are already converted patterns.
+	private func solveRegularComponent<PatternType: RegularGrammar>(
+		_ component: Array<Variable>,
+		members: Set<Variable>,
+		intermediate: inout Dictionary<Variable, PatternType>
+	) throws where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		var rightLinear = true;
+		var leftLinear = true;
+		for name in component {
+			for prod in alternatives(for: name) {
+				let positions = prod.indices.filter { index in
+					if let nt = prod[index].asNonterminal { return members.contains(nt) }
+					return false;
+				};
+				if positions.count > 1 {
+					rightLinear = false;
+					leftLinear = false;
+				} else if let position = positions.first {
+					if position != prod.count - 1 { rightLinear = false }
+					if position != 0 { leftLinear = false }
+				}
+			}
+		}
+		if rightLinear {
+			try solveRightLinear(component, members: members, intermediate: &intermediate);
+		} else if leftLinear {
+			try solveLeftLinear(component, members: members, intermediate: &intermediate);
+		} else {
+			throw ABNFExportError(message: "Cyclic nonterminal \(component[0]) found");
+		}
+	}
+
+	private func solveRightLinear<PatternType: RegularGrammar>(
+		_ component: Array<Variable>,
+		members: Set<Variable>,
+		intermediate: inout Dictionary<Variable, PatternType>
+	) throws where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		let accept = -1;
+		let stateOf = Dictionary(uniqueKeysWithValues: component.enumerated().map { ($1, $0) });
+		var base: Dictionary<Int, Dictionary<Int, PatternType>> = [:];
+		for name in component {
+			guard let from = stateOf[name] else { continue }
+			for prod in alternatives(for: name) {
+				if let last = prod.last?.asNonterminal, members.contains(last), let to = stateOf[last] {
+					let prefix = try concatenate(Array(prod.dropLast()), intermediate: intermediate);
+					Self.addEdge(&base, from, to, prefix);
+				} else {
+					Self.addEdge(&base, from, accept, try concatenate(prod, intermediate: intermediate));
+				}
+			}
+		}
+		for name in component {
+			guard let from = stateOf[name] else { continue }
+			var edges = base;
+			let startState = -2;
+			Self.addEdge(&edges, startState, from, PatternType.epsilon);
+			for state in component.indices {
+				Self.eliminate(state, edges: &edges);
+			}
+			intermediate[name] = edges[startState]?[accept] ?? PatternType.empty;
+		}
+	}
+
+	private func solveLeftLinear<PatternType: RegularGrammar>(
+		_ component: Array<Variable>,
+		members: Set<Variable>,
+		intermediate: inout Dictionary<Variable, PatternType>
+	) throws where PatternType.Alphabet.SymbolClass == Alphabet.SymbolClass {
+		let initial = -1;
+		let stateOf = Dictionary(uniqueKeysWithValues: component.enumerated().map { ($1, $0) });
+		var base: Dictionary<Int, Dictionary<Int, PatternType>> = [:];
+		for name in component {
+			guard let to = stateOf[name] else { continue }
+			for prod in alternatives(for: name) {
+				if let first = prod.first?.asNonterminal, members.contains(first), let from = stateOf[first] {
+					let suffix = try concatenate(Array(prod.dropFirst()), intermediate: intermediate);
+					Self.addEdge(&base, from, to, suffix);
+				} else {
+					Self.addEdge(&base, initial, to, try concatenate(prod, intermediate: intermediate));
+				}
+			}
+		}
+		for name in component {
+			guard let target = stateOf[name] else { continue }
+			var edges = base;
+			for state in component.indices where state != target {
+				Self.eliminate(state, edges: &edges);
+			}
+			if let loop = edges[target]?[target] {
+				let prefix = edges[initial]?[target] ?? PatternType.empty;
+				intermediate[name] = PatternType.concatenate([prefix, loop.star()]);
+			} else {
+				intermediate[name] = edges[initial]?[target] ?? PatternType.empty;
+			}
+		}
+	}
+
+	private static func addEdge<PatternType: RegularGrammar>(
+		_ edges: inout Dictionary<Int, Dictionary<Int, PatternType>>,
+		_ from: Int,
+		_ to: Int,
+		_ label: PatternType
+	) {
+		if let existing = edges[from]?[to] {
+			edges[from]![to] = PatternType.union([existing, label]);
+		} else {
+			edges[from, default: [:]][to] = label;
+		}
+	}
+
+	private static func eliminate<PatternType: RegularGrammar>(
+		_ state: Int,
+		edges: inout Dictionary<Int, Dictionary<Int, PatternType>>
+	) {
+		let loop = edges[state]?[state] ?? PatternType.empty;
+		let loopStar = loop.star();
+		let incoming = edges.compactMap { from, targets in targets[state] == nil || from == state ? nil : from };
+		let outgoing = (edges[state] ?? [:]).filter { $0.key != state };
+		for from in incoming {
+			guard let prefix = edges[from]?[state] else { continue }
+			for (to, suffix) in outgoing {
+				addEdge(&edges, from, to, PatternType.concatenate([prefix, loopStar, suffix]));
+			}
+			edges[from]?[state] = nil;
+		}
+		edges[state] = nil;
+		for from in Array(edges.keys) {
+			edges[from]?[state] = nil;
+		}
+	}
+}
+
 /// Denotes a known upper bound on the resources required to test membership of a string in a language
 ///
 /// Proportional to input length in symbols.
