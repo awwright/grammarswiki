@@ -195,11 +195,11 @@ public protocol ABNFExpression: ABNFProduction {
 	/// - Note: If the rule contains a rulename, the definition must be provided in the parameters, otherwise the function will fail.
 	/// 	This list can be acquired from ``referencedRules``
 	/// 
-	/// - Parameter as: The RangePatternBuilder type to generate, if it cannot be inferred
+	/// - Parameter as: The RegularGrammar type to generate, if it cannot be inferred
 	/// - Parameter rules: A dictionary of resolved rulenames to their DFAs.
 	/// - Parameter alphabetFilter: Limits the pattern to the given symbols; by intersecting the generated pattern with the language alphabetFilter*
 	/// - Returns: The DFA equivalent to the definition of this rule.
-	func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol
+	func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol
 }
 
 /// Represents a list of rules in an ABNF grammar, as defined in RFC 5234 with Errata 3076.
@@ -397,7 +397,7 @@ public struct ABNFRulelist<Symbol>: ABNFProduction, ExpressibleByArrayLiteral wh
 
 	/// Generates a dictionary of deterministic finite automata (DFAs) for each rule in the list.
 	///
-	/// - Parameter as: The RangePatternBuilder type to generate, if it cannot be inferred
+	/// - Parameter as: The RegularGrammar type to generate, if it cannot be inferred
 	/// - Parameter ruleMap: An optional map of pre-resolved rules to their DFAs, used for external references.
 	/// - Parameter alphabetFilter: Limits the pattern to the given symbols; by intersecting the generated pattern with the language alphabetFilter*
 	/// - Returns: A dictionary mapping lowercase rulenames to their corresponding DFAs.
@@ -405,7 +405,7 @@ public struct ABNFRulelist<Symbol>: ABNFProduction, ExpressibleByArrayLiteral wh
 	/// - Note: Rules with circular dependencies that cannot be converted to a DFA will be excluded from the return value without any other warning.
 	///
 	/// - Note: This is a variation of `toPattern` that returns a dictionary, cooresponding with how a rulelist encodes multiple rules.
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules ruleMap: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> Dictionary<String, PatternType> where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules ruleMap: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> Dictionary<String, PatternType> where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		// Get a Dictionary of each rule by its name to its referencedRules
 		let rulesByName = self.dictionary;
 		let requiredRules = rulesByName.mapValues { $0.referencedRules }.filter { $0.1.contains($0.0) == false }
@@ -665,12 +665,12 @@ public struct ABNFRule<Symbol>: ABNFProduction where Symbol: Comparable & Binary
 		ABNFRule<Target>(rulename: ABNFRulename(rulename), definedAs: definedAs, alternation: alternation.mapSymbols(transform))
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		try alternation.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter)
 	}
 
 	// An alternative to the above that will automatically convert all the dependencies as needed
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: ABNFRulelist<Symbol>, alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: ABNFRulelist<Symbol>, alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		let rulename = self.rulename.id;
 		let dependencies_list = rules.dependencies(rulename: rulename);
 		let dict = rules.dictionary;
@@ -835,7 +835,7 @@ public struct ABNFRulename<Symbol>: ABNFExpression where Symbol: Comparable & Bi
 
 	/// - rules: A dictionary defining a FSM to use when the given rule is encountered.
 	// This is also a clever way of preventing recursive loops
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type?, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		guard let pattern = rules[id] else {
 			throw ABNFExportError(message: "Expect rule `\(id)` to be in rules dictionary, only have: \(rules.keys.joined(separator: ", "))");
 		}
@@ -881,7 +881,7 @@ public struct ABNFRulename<Symbol>: ABNFExpression where Symbol: Comparable & Bi
 /// ```
 ///
 /// - Example: `"0" / "1" / "2"` is an alternation of three concatenations.
-public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where Symbol: Comparable & BinaryInteger & Hashable, Symbol.Stride: SignedInteger {
+public struct ABNFAlternation<Symbol>: ABNFExpression, RegularGrammar where Symbol: Comparable & BinaryInteger & Hashable, Symbol.Stride: SignedInteger {
 	public typealias Alphabet = ClosedRangeAlphabet<Symbol>
 	public typealias Element = Array<Symbol>;
 
@@ -979,7 +979,7 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 		self.mapElements({ $0.mapSymbols(transform) })
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		PatternType.union(try matches.map({ try $0.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter) }))
 	}
 
@@ -1204,7 +1204,7 @@ public struct ABNFConcatenation<Symbol>: ABNFExpression where Symbol: Comparable
 		self.mapElements({ $0.mapSymbols(transform) })
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		PatternType.concatenate(try repetitions.map({ try $0.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter) }))
 	}
 
@@ -1405,7 +1405,7 @@ public struct ABNFRepetition<Symbol>: ABNFExpression where Symbol: Comparable & 
 		self.mapElements({ $0.mapSymbols(transform) })
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		assert(max == nil || max! >= min);
 		let inner = try repeating.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter)
 		let separator: PatternType? = switch(self.rangeop) {
@@ -1636,7 +1636,7 @@ public enum ABNFElement<Symbol>: ABNFExpression where Symbol: Comparable & Binar
 		}
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>? = nil) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		switch self {
 			case .rulename(let s): return try s.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter)
 			case .group(let s): return try s.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter)
@@ -1793,7 +1793,7 @@ public struct ABNFGroup<Symbol>: ABNFExpression where Symbol: Comparable & Binar
 		ABNFGroup<Target>(alternation: alternation.mapSymbols(transform))
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		try alternation.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter)
 	}
 
@@ -1892,7 +1892,7 @@ public struct ABNFOption<Symbol>: ABNFExpression where Symbol: Comparable & Bina
 		ABNFOption<Target>(optionalAlternation: optionalAlternation.mapSymbols(transform))
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		try optionalAlternation.toPattern(as: PatternType.self, rules: rules, alphabet: alphabetFilter).optional()
 	}
 
@@ -2003,7 +2003,7 @@ public struct ABNFCharVal<Symbol>: ABNFExpression where Symbol: Comparable & Bin
 		ABNFCharVal<Target>(sequence: sequence.map(transform))
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		func sym(_ s: Symbol) -> PatternType { if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.singleton(s) } }
 		return PatternType.concatenate(sequence.map {
 			codepoint in
@@ -2193,7 +2193,7 @@ public struct ABNFNumVal<Symbol>: ABNFExpression where Symbol: Comparable & Bina
 		}
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		func sym(_ s: Symbol) -> PatternType {
 			if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.singleton(s) }
 		}
@@ -2376,7 +2376,7 @@ public struct ABNFProseVal<Symbol>: ABNFExpression where Symbol: Comparable & Bi
 		return ABNFProseVal<Target>(remark: self.remark)
 	}
 
-	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type?, rules: Dictionary<String, PatternType>, alphabet alphabetFilter: Set<Symbol>?) throws -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		throw ABNFExportError(message: "Cannot convert prose to FSM: <\(self.remark)>")
 	}
 
@@ -2403,7 +2403,7 @@ public struct ABNFProseVal<Symbol>: ABNFExpression where Symbol: Comparable & Bi
 }
 
 /// The definitions of all of the rules that ABNF provides by default
-public struct ABNFBuiltins<Dfn: RangePatternBuilder> where Dfn.Symbol: BinaryInteger, Dfn.Symbol.Stride: SignedInteger {
+public struct ABNFBuiltins<Dfn: RegularGrammar> where Dfn.Symbol: BinaryInteger, Dfn.Symbol.Stride: SignedInteger, Dfn.Alphabet: ClosedRangeAlphabetProtocol {
 	typealias Symbol = Dfn.Symbol
 
 	public static var ALPHA : Dfn { Dfn.range(0x41...0x5A) | Dfn.range(0x61...0x7A) }; // %x41-5A / %x61-7A   ; A-Z / a-z

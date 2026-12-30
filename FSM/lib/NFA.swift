@@ -586,7 +586,7 @@ public struct NFA<Alphabet: AlphabetProtocol>: NFAProtocol, DecidableLanguage {
 	}
 }
 
-extension NFA: RangePatternBuilder where Alphabet: ClosedRangeSymbolClassProtocol {
+extension NFA where Alphabet: ClosedRangeSymbolClassProtocol {
 	/// Create a pattern that matches any single symbol within the given ClosedRange
 	public static func range(_ symbol: ClosedRange<Alphabet.Symbol>) -> Self
 	where Symbol: Strideable & BinaryInteger, Symbol.Stride: SignedInteger

@@ -1257,7 +1257,7 @@ extension DFA: Comparable, Sequence where SymbolClass: Comparable {
 	//}
 }
 
-extension DFA: RangePatternBuilder where Alphabet: ClosedRangeAlphabetProtocol {
+extension DFA where Alphabet: ClosedRangeAlphabetProtocol {
 	/// Create a pattern that matches any single symbol within the given ClosedRange
 	public static func range(_ symbol: ClosedRange<Alphabet.Symbol>) -> Self
 	where Symbol: Strideable & BinaryInteger, Symbol.Stride: SignedInteger

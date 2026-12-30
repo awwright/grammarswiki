@@ -230,7 +230,7 @@ public indirect enum REPattern<Symbol>: RegularGrammar, Hashable where Symbol: B
 
 	}
 
-	public func toPattern<PatternType>(as: PatternType.Type? = nil) -> PatternType where PatternType: RangePatternBuilder, PatternType.Symbol == Symbol {
+	public func toPattern<PatternType: RegularGrammar>(as: PatternType.Type? = nil) -> PatternType where PatternType.Symbol == Symbol, PatternType.Alphabet: ClosedRangeAlphabetProtocol {
 		switch self {
 			case .alternation(let array): return PatternType.union(array.map({ $0.toPattern(as: PatternType.self) }))
 			case .concatenation(let array): return PatternType.concatenate(array.map({ $0.toPattern(as: PatternType.self) }))

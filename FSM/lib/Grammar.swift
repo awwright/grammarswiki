@@ -191,6 +191,13 @@ extension RegularGrammar {
 	}
 }
 
+extension RegularGrammar where Alphabet: ClosedRangeAlphabetProtocol {
+	/// Creates a pattern that accepts any single symbol in the given ClosedRange
+	public static func range(_ range: ClosedRange<Symbol>) -> Self {
+		Self.union(Alphabet.alphabet(range: range).map { Self.range($0) });
+	}
+}
+
 /// Defines how to read a grammar
 public protocol GrammarProtocol: FiniteAlphabetLanguage {
 	/// The type for non-terminals
