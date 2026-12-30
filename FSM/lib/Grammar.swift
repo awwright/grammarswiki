@@ -1,20 +1,23 @@
 /// The most basic grammar: Constructs a language of a single-symbol string; and closed under union.
-// TODO: Conform AlphabetProtocol to SymbolGrammar
 public protocol SymbolGrammar {
 	associatedtype Alphabet: AlphabetProtocol;
 	typealias Symbol = Alphabet.Symbol;
 
+	/// Creates a pattern that accepts only a single input with one element of the given symbol
+	/// - Parameter element: The symbol to turn into a regular expression
+	/// - Returns: A pattern accepting the given symbol
+	static func singleton(_ element: Symbol) -> Self
+}
+
+/// A grammar that takes the union of any number of SymbolGrammar languages
+/// (including zero, to form the empty language)
+public protocol AlphabetGrammar: SymbolGrammar {
 	/// Creates an empty automaton that accepts no strings
 	init();
 
 	/// An instance representing the empty language, which accepts no sequences.
 	/// Equivalent to `init()`
 	static var empty: Self { get }
-
-	/// Creates a pattern that accepts only a single input with one element of the given symbol
-	/// - Parameter element: The symbol to turn into a regular expression
-	/// - Returns: A pattern accepting the given symbol
-	static func singleton(_ element: Symbol) -> Self
 
 	/// Creates a pattern that accepts any single symbol in the given SymbolClass
 	/// - Parameter element: The symbol class to turn into a regular expression
@@ -27,7 +30,7 @@ public protocol SymbolGrammar {
 	static func union(_ elements: [Self]) -> Self
 }
 
-extension SymbolGrammar {
+extension AlphabetGrammar {
 	/// Default implementation of empty set constructor
 	public init(){
 		self = Self.union([])
@@ -44,7 +47,7 @@ extension SymbolGrammar {
 }
 
 /// Any language closed under kleene star, union, and concatenation
-public protocol FiniteGrammar: SymbolGrammar {
+public protocol FiniteGrammar: AlphabetGrammar {
 	/// Creates an automaton that matches exactly the given strings
 	init(arrayLiteral: Array<Symbol>...)
 
@@ -85,7 +88,7 @@ extension FiniteGrammar {
 /// - static func concatenate
 /// - func optional
 /// - func toPattern
-public protocol RegularGrammar: SymbolGrammar, FiniteGrammar {
+public protocol RegularGrammar: AlphabetGrammar, FiniteGrammar {
 	/// Returns a pattern to also accept the empty sequence, making it optional.
 	/// - Returns: A pattern that accepts either the empty sequence or any sequence this pattern accepts.
 	func optional() -> Self
