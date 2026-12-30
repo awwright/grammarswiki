@@ -188,8 +188,58 @@ extension AlgebraicNode: Hashable {
 			return true;
 		}
 		// Otherwise the reachable productions match, up to how rule slots are numbered.
-		// TODO: Test for hash collisions too
-		return lhs.hashValue == rhs.hashValue;
+		// Walk both graphs in the same discovery order and stop at the first difference.
+		var lhsBackwards = [lhs.index];
+		var rhsBackwards = [rhs.index];
+		var lhsForwards = [lhs.index: 0];
+		var rhsForwards = [rhs.index: 0];
+		var i = 0;
+		while i < lhsBackwards.count {
+			let lhsIndex = lhsBackwards[i];
+			let rhsIndex = rhsBackwards[i];
+			let lhsRule: Graph.Rule = lhs.graph.rulelist.indices.contains(lhsIndex) ? lhs.graph.rulelist[lhsIndex] : [];
+			let rhsRule: Graph.Rule = rhs.graph.rulelist.indices.contains(rhsIndex) ? rhs.graph.rulelist[rhsIndex] : [];
+			if lhsRule.count != rhsRule.count {
+				return false;
+			}
+			for (lhsProduction, rhsProduction) in zip(lhsRule, rhsRule) {
+				if lhsProduction.count != rhsProduction.count {
+					return false;
+				}
+				for (lhsTerm, rhsTerm) in zip(lhsProduction, rhsProduction) {
+					switch (lhsTerm, rhsTerm) {
+					case (.literal(let lhsSymbol), .literal(let rhsSymbol)):
+						if lhsSymbol != rhsSymbol {
+							return false;
+						}
+					case (.rule(let lhsTarget), .rule(let rhsTarget)):
+						let lhsId: Int;
+						if let existing = lhsForwards[lhsTarget] {
+							lhsId = existing;
+						} else {
+							lhsId = lhsForwards.count;
+							lhsForwards[lhsTarget] = lhsId;
+							lhsBackwards.append(lhsTarget);
+						}
+						let rhsId: Int;
+						if let existing = rhsForwards[rhsTarget] {
+							rhsId = existing;
+						} else {
+							rhsId = rhsForwards.count;
+							rhsForwards[rhsTarget] = rhsId;
+							rhsBackwards.append(rhsTarget);
+						}
+						if lhsId != rhsId {
+							return false;
+						}
+					default:
+						return false;
+					}
+				}
+			}
+			i += 1;
+		}
+		return true;
 	}
 
 	public func hash(into hasher: inout Hasher) {
