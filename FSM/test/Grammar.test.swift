@@ -39,6 +39,11 @@ extension CFGArray: RegularGrammarTestData where Alphabet.Symbol: Comparable, Al
 	var fsm: SymbolDFA<Symbol> { try! self.toPattern() }
 }
 
+extension AlgebraicNode: RegularGrammarTestData where Alphabet.Symbol: Comparable, Alphabet.SymbolClass == Alphabet.Symbol {
+	typealias FSM = SymbolDFA<Symbol>;
+	var fsm: SymbolDFA<Symbol> { try! self.toPattern() }
+}
+
 // TODO: Add
 // CFGNamed (maybe, if I can figure out how to generate rule names)
 // AlgebraicNode
@@ -65,6 +70,7 @@ private struct RegularGrammarTests {
 		PT(REPattern<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(SimpleRegex<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(CFGArray<SymbolAlphabet<UInt8>>.self, .singleton(1), .singleton(2)),
+		PT(AlgebraicNode<SymbolAlphabet<UInt8>>.self, .singleton(1), .singleton(2)),
 	];
 
 	@Test(arguments: RegularGrammarTests.allTests)

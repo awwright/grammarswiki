@@ -246,6 +246,94 @@ extension AlgebraicNode: ParserSource {
 	}
 }
 
+extension AlgebraicNode: RegularGrammar {
+	public typealias Symbol = Alphabet.Symbol;
+	public static func singleton(_ element: Alphabet.Symbol) -> AlgebraicNode<Alphabet> {
+		Self(rules: [[[.literal(Alphabet.symbol(element))]]])
+	}
+
+	public static func range(_ element: Alphabet.SymbolClass) -> AlgebraicNode<Alphabet> {
+		Self(rules: [[[.literal(element)]]])
+	}
+
+	/// No nodes is the empty language. One node is that node. More than one node is a new rule with one alternative per operand. A definition is not spliced in.
+	public static func union(_ elements: Array<Self>) -> Self {
+		switch elements.count {
+			case 0: .empty;
+			case 1: elements[0];
+			default: Self.introduced(elements) { refs in refs.map { [$0] }; };
+		}
+	}
+
+	/// No nodes is the empty string. One node is that node. More than one node is a new rule whose one alternative is the operands in order. A definition is not spliced in.
+	public static func concatenate(_ elements: Array<Self>) -> Self {
+		switch elements.count {
+			case 0: .epsilon;
+			case 1: elements[0];
+			default: Self.introduced(elements) { refs in [refs]; };
+		}
+	}
+
+	/// The empty string, or `self` followed by this rule. One new rule is added. `self` is not spliced in.
+	public func star() -> Self {
+		Self.introduced([self]) { refs in
+			[[], [refs[0], .rule(0)]];
+		}
+	}
+
+	/// This node with every production written back to front.
+	public func reversed() -> Self {
+		precondition(graph.rulelist.indices.contains(index), "rule is not defined");
+		let reversedRules: Array<Graph.Rule> = graph.rulelist.map { productions in
+			productions.map { Array($0.reversed()) };
+		};
+		return Self(graph: Graph(rules: reversedRules), index: index);
+	}
+
+	/// A new first rule whose alternatives are `productions`, then the rules of the operands.
+	///
+	/// `productions` receives one reference per operand. The new rule is index 0, so a production may refer to `.rule(0)` for that rule. Equal operand nodes share one slot. Rules already stored in the same list stay shared. A definition is copied by reference, not spliced.
+	private static func introduced(
+		_ operands: Array<Self>,
+		_ productions: (Array<Graph.Term>) -> Graph.Rule
+	) -> Self {
+		var rules: Array<Graph.Rule> = [[]];
+		var imported: Array<(rulelist: Array<Graph.Rule>, offset: Int)> = [];
+		var placed: Array<(node: Self, term: Graph.Term)> = [];
+		var refs: Array<Graph.Term> = [];
+		refs.reserveCapacity(operands.count);
+
+		for operand in operands {
+			if let existing = placed.first(where: { $0.node == operand }) {
+				refs.append(existing.term);
+				continue;
+			}
+			let offset: Int;
+			if let found = imported.first(where: { $0.rulelist == operand.graph.rulelist }) {
+				offset = found.offset;
+			} else {
+				offset = rules.count;
+				imported.append((operand.graph.rulelist, offset));
+				for rule in operand.graph.rulelist {
+					rules.append(rule.map { production in
+						production.map { term in
+							switch term {
+								case .literal(let symbol): .literal(symbol);
+								case .rule(let target): .rule(target + offset);
+							}
+						}
+					});
+				}
+			}
+			let term = Graph.Term.rule(operand.index + offset);
+			placed.append((operand, term));
+			refs.append(term);
+		}
+		rules[0] = productions(refs);
+		return Self(rules: rules, index: 0);
+	}
+}
+
 extension AlgebraicNode {
 	public func toCFGArray() -> CFGArray<Alphabet> {
 		precondition(graph.rulelist.indices.contains(index), "rule is not defined");

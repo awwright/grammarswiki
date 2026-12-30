@@ -234,4 +234,72 @@ import FSM
 	@Test("Export a CFGArray")
 	func toCFGArray() throws {
 	}
+
+	@Test("RegularGrammar conformance")
+	func testRegularGrammar() throws {
+		// See also <RegularPattern.test.swift>
+		let aClass = Self.symbol(1);
+		let bClass = Self.symbol(2);
+		let a = Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.terminal(aClass)]],
+		]));
+		let b = Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.terminal(bClass)]],
+		]));
+
+		#expect(Node.union([]) == Node.empty);
+		#expect(Node.union([a]) == a);
+		let either = a.union(b);
+		#expect(either == Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.nonterminal("A")], [.nonterminal("B")]],
+			"A": [[.terminal(aClass)]],
+			"B": [[.terminal(bClass)]],
+		])));
+		#expect(a.union(a) == Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.nonterminal("A")], [.nonterminal("A")]],
+			"A": [[.terminal(aClass)]],
+		])));
+
+		#expect(Node.concatenate([]) == Node.epsilon);
+		#expect(Node.concatenate([a]) == a);
+		let joined = a.concatenate(b);
+		#expect(joined == Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.nonterminal("A"), .nonterminal("B")]],
+			"A": [[.terminal(aClass)]],
+			"B": [[.terminal(bClass)]],
+		])));
+
+		let starred = a.star();
+		#expect(starred == Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[], [.nonterminal("A"), .nonterminal("S")]],
+			"A": [[.terminal(aClass)]],
+		])));
+
+		let ab = Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.terminal(aClass), .terminal(bClass)]],
+		]));
+		#expect(ab.reversed().contains([2, 1]));
+		#expect(ab.reversed().contains([1, 2]) == false);
+		#expect(ab.reversed().reversed() == ab);
+
+		let linked = Node(cfg: CFG<Alphabet>(start: "S", rules: [
+			"S": [[.nonterminal("S"), .terminal(aClass)], [.nonterminal("T")]],
+			"T": [[.terminal(bClass), .terminal(Self.symbol(3))]],
+		]));
+		#expect(linked.reversed().contains([1, 3, 2]));
+		#expect(linked.reversed().reversed() == linked);
+
+		let shared = Graph(rules: [
+			[[], [.literal(aClass), .rule(0)]],
+			[[.literal(bClass), .rule(0)]],
+		]);
+		let first = shared.nodes.first { $0.contains([]) && $0.contains([1]) }!;
+		let second = shared.nodes.first { $0.contains([2]) && $0.contains([]) == false }!;
+		let sharedChoice = first.union(second);
+		#expect(sharedChoice == Node(cfg: CFG<Alphabet>(start: "Choice", rules: [
+			"Choice": [[.nonterminal("First")], [.nonterminal("Second")]],
+			"First": [[], [.terminal(aClass), .nonterminal("First")]],
+			"Second": [[.terminal(bClass), .nonterminal("First")]],
+		])));
+	}
 }
