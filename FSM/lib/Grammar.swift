@@ -14,7 +14,7 @@ public protocol SymbolGrammar {
 	/// Creates a pattern that accepts only a single input with one element of the given symbol
 	/// - Parameter element: The symbol to turn into a regular expression
 	/// - Returns: A pattern accepting the given symbol
-	static func symbol(_ element: Symbol) -> Self
+	static func singleton(_ element: Symbol) -> Self
 
 	/// Creates a pattern accepting the union of the languages defined by the given patterns.
 	/// - Parameter elements: An array of patterns to union with this one.
@@ -29,7 +29,7 @@ extension SymbolGrammar {
 	}
 
 	/// Get set of symbols as a language of single-symbol strings
-	static func strings(symbols: Array<Symbol>) -> Self { Self.union(symbols.map { Self.symbol($0) }) }
+	static func strings(symbols: Array<Symbol>) -> Self { Self.union(symbols.map { Self.singleton($0) }) }
 
 	/// Convenience function for ``AlphabetGrammar.strings(symbols:)``
 	static func strings(_ symbols: Symbol...) -> Self { Self.strings(symbols: symbols) }
@@ -59,7 +59,7 @@ extension FiniteGrammar {
 	/// Default implementation of array literal constructor.
 	/// This is not likely to be very efficent, but it is generic.
 	public init(arrayLiteral: Array<Symbol>...) {
-		self = Self.union(arrayLiteral.map { Self.concatenate($0.map { Self.symbol($0) }) })
+		self = Self.union(arrayLiteral.map { Self.concatenate($0.map { Self.singleton($0) }) })
 	}
 
 	/// Concatenation operator
@@ -182,7 +182,7 @@ extension RegularGrammar {
 	/// Creates a concatenation from the symbols in the given sequence
 	/// - Parameter sequence: The range of symbols (e.g., `0..<10`).
 	public static func sequence<T: Sequence>(_ sequence: T) -> Self where T.Element == Symbol {
-		return Self.concatenate(sequence.map{ Self.symbol($0) });
+		return Self.concatenate(sequence.map{ Self.singleton($0) });
 	}
 }
 

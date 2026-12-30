@@ -18,23 +18,23 @@ import Testing;
 
 		@Test("CodePoint pattern")
 		func test_UInt8_symbol() async throws {
-			let pattern = REPattern<Int>.symbol(0x61)
+			let pattern = REPattern<Int>.singleton(0x61)
 			#expect(pattern.description == "a")
 		}
 
 		@Test("Union of patterns")
 		func test_UInt8_union() async throws {
-			let a = REPattern.symbol(0x41);
-			let b = REPattern.symbol(0x43);
+			let a = REPattern.singleton(0x41);
+			let b = REPattern.singleton(0x43);
 			let union = a.union(b)
 			#expect(union.description == "A|C", "Union should join patterns with '|'")
 		}
 
 		@Test("Nested union")
 		func test_UInt8_nestedUnion() async throws {
-			let a = REPattern.symbol(0x41);
-			let b = REPattern.symbol(0x43);
-			let c = REPattern.symbol(0x45);
+			let a = REPattern.singleton(0x41);
+			let b = REPattern.singleton(0x43);
+			let c = REPattern.singleton(0x45);
 			let union1 = a.union(b)
 			let union2 = c.union(a)
 			let union = union1.union(union2)
@@ -49,17 +49,17 @@ import Testing;
 
 		@Test("Concatenation of patterns")
 		func test_UInt8_concatenate() async throws {
-			let a = REPattern.symbol(0x31);
-			let b = REPattern.symbol(0x32);
+			let a = REPattern.singleton(0x31);
+			let b = REPattern.singleton(0x32);
 			let concat = a.concatenate(b)
 			#expect(concat.description == "12")
 		}
 
 		@Test("Nested concatenation")
 		func test_UInt8_nestedConcatenate() async throws {
-			let a = REPattern.symbol(0x31);
-			let b = REPattern.symbol(0x32);
-			let c = REPattern.symbol(0x33);
+			let a = REPattern.singleton(0x31);
+			let b = REPattern.singleton(0x32);
+			let c = REPattern.singleton(0x33);
 			let concat1 = a.concatenate(b)
 			let concat2 = concat1.concatenate(c)
 			#expect(concat2.description == "123")
@@ -67,16 +67,16 @@ import Testing;
 
 		@Test("Kleene star")
 		func test_UInt8_star() async throws {
-			let a = REPattern.symbol(0x50);
+			let a = REPattern.singleton(0x50);
 			let star = a.star()
 			#expect(star.description == "P*", "Star should append '*'")
 		}
 
 		@Test("Precedence: union over concatenation")
 		func test_UInt8_precedenceUnionOverConcat() async throws {
-			let a = REPattern.symbol(0x31);
-			let b = REPattern.symbol(0x33);
-			let c = REPattern.symbol(0x35);
+			let a = REPattern.singleton(0x31);
+			let b = REPattern.singleton(0x33);
+			let c = REPattern.singleton(0x35);
 			let union = a.union(b)
 			let concat = union.concatenate(c)
 			#expect(concat.description == "(1|3)5", "Union should be parenthesized within concatenation")
@@ -84,8 +84,8 @@ import Testing;
 
 		@Test("Precedence: concatenation over star")
 		func test_UInt8_precedenceConcatOverStar() async throws {
-			let a = REPattern.symbol(0x31);
-			let b = REPattern.symbol(0x32);
+			let a = REPattern.singleton(0x31);
+			let b = REPattern.singleton(0x32);
 			let star = b.star()
 			let concat = a.concatenate(star)
 			#expect(concat.description == "12*", "Star should not be parenthesized within concatenation")
@@ -93,35 +93,35 @@ import Testing;
 
 		@Test("Optional pattern")
 		func test_UInt8_optional() async throws {
-			let a = REPattern.symbol(0x31);
+			let a = REPattern.singleton(0x31);
 			let opt = a.optional()
 			#expect(opt.description == "1?", "Optional should be pattern followed by '?'")
 		}
 
 		@Test("Plus pattern")
 		func test_UInt8_plus() async throws {
-			let a = REPattern.symbol(0x31);
+			let a = REPattern.singleton(0x31);
 			let plus = a.plus()
 			#expect(plus.description == "1+", "Plus should be concatenation with star")
 		}
 
 		@Test("Repeating exact count")
 		func test_UInt8_repeatingExact() async throws {
-			let a = REPattern.symbol(0x41);
+			let a = REPattern.singleton(0x41);
 			let repeat3 = a.repeating(3)
 			#expect(repeat3.description == "A{3}", "Repeating 3 should concatenate three times")
 		}
 
 		@Test("Repeating range")
 		func test_UInt8_repeatingRange() async throws {
-			let a = REPattern.symbol(0x41);
+			let a = REPattern.singleton(0x41);
 			let range = a.repeating(1...3)
 			#expect(range.description == "A{1,3}", "Range 1...3 should include optional parts")
 		}
 
 		@Test("Repeating at least")
 		func test_UInt8_repeatingAtLeast() async throws {
-			let a = REPattern.symbol(0x41);
+			let a = REPattern.singleton(0x41);
 			let atLeast2 = a.repeating(2...)
 			#expect(atLeast2.description == "A{2,}")
 		}
@@ -148,7 +148,7 @@ import Testing;
 
 		@Test("empty.union(symbol)")
 		func test_UInt8_empty_union_symbol() async throws {
-			let seq = REPattern<UInt8>.empty.union(REPattern<UInt8>.symbol(0x20))
+			let seq = REPattern<UInt8>.empty.union(REPattern<UInt8>.singleton(0x20))
 			// Union of of empty set and singleton is singleton
 			#expect(seq.description == " ")
 		}
@@ -169,7 +169,7 @@ import Testing;
 
 		@Test("empty.concatenate(symbol)")
 		func test_UInt8_empty_concatenate_symbol() async throws {
-			let seq = REPattern<UInt8>.empty.concatenate(REPattern<UInt8>.symbol(0x20))
+			let seq = REPattern<UInt8>.empty.concatenate(REPattern<UInt8>.singleton(0x20))
 			// Concatenation with empty set is empty set
 			#expect(seq.description == "^(?!.*)")
 		}
@@ -197,7 +197,7 @@ import Testing;
 
 		@Test("epsilon.union(symbol)")
 		func test_UInt8_epsilon_union_symbol() async throws {
-			let seq = REPattern<UInt8>.epsilon.union(REPattern<UInt8>.symbol(0x20))
+			let seq = REPattern<UInt8>.epsilon.union(REPattern<UInt8>.singleton(0x20))
 			// Union of of empty set and singleton is singleton
 			#expect(seq.description == "| ")
 		}
@@ -218,7 +218,7 @@ import Testing;
 
 		@Test("epsilon.concatenate(symbol)")
 		func test_UInt8_epsilon_concatenate_symbol() async throws {
-			let seq = REPattern<UInt8>.epsilon.concatenate(REPattern<UInt8>.symbol(0x20))
+			let seq = REPattern<UInt8>.epsilon.concatenate(REPattern<UInt8>.singleton(0x20))
 			// Concatenation with epsilon is itself
 			#expect(seq.description == " ")
 		}
@@ -235,7 +235,7 @@ import Testing;
 			let seq = REPattern<UInt8>.union([
 				REPattern<UInt8>.union([
 					REPattern<UInt8>.union([
-						REPattern<UInt8>.symbol(0x20),
+						REPattern<UInt8>.singleton(0x20),
 					])
 				])
 			])
@@ -246,8 +246,8 @@ import Testing;
 		@Test("union.star")
 		func test_UInt8_union_star() async throws {
 			let seq = REPattern<UInt8>.alternation([
-				REPattern<UInt8>.symbol(0x20),
-				REPattern<UInt8>.symbol(0x30),
+				REPattern<UInt8>.singleton(0x20),
+				REPattern<UInt8>.singleton(0x30),
 			]).star()
 			// epsilon* == epsilon
 			#expect(seq.description == "( |0)*", "Sequence init should concatenate elements")
@@ -262,14 +262,14 @@ import Testing;
 
 		@Test("epsilon.star")
 		func test_UInt8_symbol_star() async throws {
-			let seq = REPattern<UInt8>.symbol(0x20).star()
+			let seq = REPattern<UInt8>.singleton(0x20).star()
 			#expect(seq.description == " *", "Sequence init should concatenate elements")
 		}
 
 		@Test("factorRepetitions")
 		func test_factorRepetitions() async throws {
-			let a = REPattern<UInt8>.symbol(0x41)
-			let b = REPattern<UInt8>.symbol(0x42)
+			let a = REPattern<UInt8>.singleton(0x41)
+			let b = REPattern<UInt8>.singleton(0x42)
 			// AA?A -> A{2,3}
 			let aaa = a.concatenate(a.optional()).concatenate(a)
 			let factored = aaa.factorRepetition()
@@ -309,23 +309,23 @@ import Testing;
 
 		@Test("Symbol pattern")
 		func test_UInt8_symbol() async throws {
-			let pattern = REPattern<Int>.symbol(10)
+			let pattern = REPattern<Int>.singleton(10)
 			#expect(pattern.alphabet == Set([10]))
 		}
 
 		@Test("Union of patterns")
 		func test_UInt8_union() async throws {
-			let a = REPattern.symbol(1);
-			let b = REPattern.symbol(2);
+			let a = REPattern.singleton(1);
+			let b = REPattern.singleton(2);
 			let pattern = a.union(b)
 			#expect(pattern.alphabet == Set([1, 2]))
 		}
 
 		@Test("Nested union")
 		func test_UInt8_nestedUnion() async throws {
-			let a = REPattern.symbol(1);
-			let b = REPattern.symbol(2);
-			let c = REPattern.symbol(3);
+			let a = REPattern.singleton(1);
+			let b = REPattern.singleton(2);
+			let c = REPattern.singleton(3);
 			let union1 = a.union(b)
 			let union2 = c.union(a)
 			let pattern = union1.union(union2)
@@ -360,9 +360,9 @@ import Testing;
 
 		@Test("Precedence: union over concatenation")
 		func test_UInt8_precedenceUnionOverConcat() async throws {
-			let a = REPattern.symbol(1);
-			let b = REPattern.symbol(2);
-			let c = REPattern.symbol(3);
+			let a = REPattern.singleton(1);
+			let b = REPattern.singleton(2);
+			let c = REPattern.singleton(3);
 			let union = a.union(b)
 			let pattern = union.concatenate(c)
 			#expect(pattern.alphabet == Set(1...3))
@@ -386,21 +386,21 @@ import Testing;
 
 		@Test("Plus pattern")
 		func test_UInt8_plus() async throws {
-			let a = REPattern.symbol(1);
+			let a = REPattern.singleton(1);
 			let pattern = a.plus()
 			#expect(pattern.alphabet == Set([1]))
 		}
 
 		@Test("Repeating exact count")
 		func test_UInt8_repeatingExact() async throws {
-			let a = REPattern.symbol(1);
+			let a = REPattern.singleton(1);
 			let pattern = a.repeating(3)
 			#expect(pattern.alphabet == Set([1]))
 		}
 
 		@Test("Repeating range")
 		func test_UInt8_repeatingRange() async throws {
-			let a = REPattern.symbol(1);
+			let a = REPattern.singleton(1);
 			let pattern = a.repeating(1...3)
 			#expect(pattern.alphabet == Set([1]))
 		}
@@ -434,7 +434,7 @@ import Testing;
 
 		@Test("empty.union(symbol)")
 		func test_UInt8_empty_union_symbol() async throws {
-			let pattern = REPattern<UInt8>.empty.union(REPattern<UInt8>.symbol(0x20))
+			let pattern = REPattern<UInt8>.empty.union(REPattern<UInt8>.singleton(0x20))
 			// Union of of empty set and singleton is singleton
 			#expect(pattern.alphabet == Set([0x20]))
 		}
@@ -455,7 +455,7 @@ import Testing;
 
 		@Test("empty.concatenate(symbol)")
 		func test_UInt8_empty_concatenate_symbol() async throws {
-			let pattern = REPattern<UInt8>.empty.concatenate(REPattern<UInt8>.symbol(0x20))
+			let pattern = REPattern<UInt8>.empty.concatenate(REPattern<UInt8>.singleton(0x20))
 			// Concatenation with empty set is empty set
 			#expect(pattern.alphabet == Set([]))
 		}
@@ -483,7 +483,7 @@ import Testing;
 
 		@Test("epsilon.union(symbol)")
 		func test_UInt8_epsilon_union_symbol() async throws {
-			let pattern = REPattern<UInt8>.epsilon.union(REPattern<UInt8>.symbol(0x20))
+			let pattern = REPattern<UInt8>.epsilon.union(REPattern<UInt8>.singleton(0x20))
 			// Union of of empty set and singleton is singleton
 			#expect(pattern.alphabet == Set([0x20]))
 		}
@@ -504,7 +504,7 @@ import Testing;
 
 		@Test("epsilon.concatenate(symbol)")
 		func test_UInt8_epsilon_concatenate_symbol() async throws {
-			let pattern = REPattern<UInt8>.epsilon.concatenate(REPattern<UInt8>.symbol(0x20))
+			let pattern = REPattern<UInt8>.epsilon.concatenate(REPattern<UInt8>.singleton(0x20))
 			// Concatenation with epsilon is itself
 			#expect(pattern.alphabet == Set([0x20]))
 		}
@@ -521,11 +521,11 @@ import Testing;
 			let pattern = REPattern<UInt8>.union([
 				REPattern<UInt8>.union([
 					REPattern<UInt8>.union([
-						REPattern<UInt8>.symbol(0x20),
+						REPattern<UInt8>.singleton(0x20),
 					]),
-					REPattern<UInt8>.symbol(0x21),
+					REPattern<UInt8>.singleton(0x21),
 				]),
-				REPattern<UInt8>.symbol(0x22),
+				REPattern<UInt8>.singleton(0x22),
 			])
 			#expect(pattern.alphabet == Set(0x20...0x22))
 		}
@@ -533,8 +533,8 @@ import Testing;
 		@Test("union.star")
 		func test_UInt8_union_star() async throws {
 			let pattern = REPattern<UInt8>.alternation([
-				REPattern<UInt8>.symbol(0x20),
-				REPattern<UInt8>.symbol(0x21),
+				REPattern<UInt8>.singleton(0x20),
+				REPattern<UInt8>.singleton(0x21),
 			]).star()
 			#expect(pattern.alphabet == Set(0x20...0x21))
 		}

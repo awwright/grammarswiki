@@ -429,7 +429,7 @@ public struct NFA<Alphabet: AlphabetProtocol>: NFAProtocol, DecidableLanguage {
 		});
 	}
 
-	public static func symbol(_ element: Symbol) -> Self {
+	public static func singleton(_ element: Symbol) -> Self {
 		return Self(
 			states: [[Alphabet.symbol(element): [1]], [:]],
 			epsilon: [[], []],

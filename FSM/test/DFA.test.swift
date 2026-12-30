@@ -485,7 +485,7 @@ import Testing
 
 	@Test("reversed() 1")
 	func test_reverse_1() {
-		let original = SymbolDFA<Character>(["ab"]).star().concatenate(.symbol("b"))
+		let original = SymbolDFA<Character>(["ab"]).star().concatenate(.singleton("b"))
 		let reversed = original.reversed()
 		#expect(!reversed.contains(""))
 		#expect(reversed.contains("b"))
@@ -738,10 +738,10 @@ import Testing
 
 	@Test("clover-leaf")
 	func test_cloverleaf() async throws {
-		let R = SymbolDFA<UInt8>.symbol(0x0);
-		let S = SymbolDFA<UInt8>.symbol(0x1);
-		let T = SymbolDFA<UInt8>.symbol(0x2);
-		let U = SymbolDFA<UInt8>.symbol(0x3);
+		let R = SymbolDFA<UInt8>.singleton(0x0);
+		let S = SymbolDFA<UInt8>.singleton(0x1);
+		let T = SymbolDFA<UInt8>.singleton(0x2);
+		let U = SymbolDFA<UInt8>.singleton(0x3);
 		let expression: SymbolDFA<UInt8> = ( (R).union( (S).concatenate(U.star()).concatenate(T) ) ).star().concatenate(S).concatenate(U.star())
 		let expression_fsm: SymbolDFA<UInt8> = expression.toPattern()
 		let fsm = SymbolDFA<UInt8>(

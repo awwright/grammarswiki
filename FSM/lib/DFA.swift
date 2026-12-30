@@ -700,7 +700,7 @@ public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol,
 		return Self(nfa: nfa);
 	}
 
-	public static func symbol(_ element: Symbol) -> Self {
+	public static func singleton(_ element: Symbol) -> Self {
 		return Self(
 			states: [[Alphabet.symbol(element): 1], [:]],
 			initial: 0,

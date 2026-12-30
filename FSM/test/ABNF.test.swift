@@ -1169,10 +1169,10 @@ import Testing;
 
 		@Test("clover-leaf by pattern builder")
 		func test_cloverleaf_build_toPattern() async throws {
-			let R = ABNFAlternation<UInt8>.symbol(0x0);
-			let S = ABNFAlternation<UInt8>.symbol(0x1);
-			let T = ABNFAlternation<UInt8>.symbol(0x2);
-			let U = ABNFAlternation<UInt8>.symbol(0x3);
+			let R = ABNFAlternation<UInt8>.singleton(0x0);
+			let S = ABNFAlternation<UInt8>.singleton(0x1);
+			let T = ABNFAlternation<UInt8>.singleton(0x2);
+			let U = ABNFAlternation<UInt8>.singleton(0x3);
 			let expression: ABNFAlternation<UInt8> = ( (R).union( (S).concatenate(U.star()).concatenate(T) ) ).star().concatenate(S).concatenate(U.star())
 			let expression_fsm: SymbolDFA<UInt8> = try expression.toPattern()
 			let fsm = SymbolDFA<UInt8>(

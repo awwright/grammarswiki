@@ -39,7 +39,6 @@ extension SimpleRegex: RegularGrammarTestData {
 // CFGArray
 // AlgebraicNode
 // PDA
-// Also maybe combine RegularPatternBuilder into RegularGrammar since I think all RegularGrammars are Equatable
 
 private struct RegularGrammarTests {
 	// "Pattern Type"
@@ -54,13 +53,13 @@ private struct RegularGrammarTests {
 	}
 
 	static var allTests = [
-		PT(ABNFAlternation<UInt8>.self, .symbol(1), .symbol(2)),
-		PT(SymbolDFA<UInt8>.self, .symbol(1), .symbol(2)),
-		PT(NFA<SymbolAlphabet<UInt8>>.self, .symbol(1), .symbol(2)),
-		PT(RangeDFA<UInt8>.self, .symbol(1), .symbol(2)),
+		PT(ABNFAlternation<UInt8>.self, .singleton(1), .singleton(2)),
+		PT(SymbolDFA<UInt8>.self, .singleton(1), .singleton(2)),
+		PT(NFA<SymbolAlphabet<UInt8>>.self, .singleton(1), .singleton(2)),
+		PT(RangeDFA<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(RangeDFA<UInt8>.self, .symbol(range: [0...3, 8...9]), .symbol(range: [4...7])),
-		PT(REPattern<UInt8>.self, .symbol(1), .symbol(2)),
-		PT(SimpleRegex<UInt8>.self, .symbol(1), .symbol(2)),
+		PT(REPattern<UInt8>.self, .singleton(1), .singleton(2)),
+		PT(SimpleRegex<UInt8>.self, .singleton(1), .singleton(2)),
 	];
 
 	@Test(arguments: RegularGrammarTests.allTests)

@@ -1007,7 +1007,7 @@ public struct ABNFAlternation<Symbol>: ABNFExpression, RangePatternBuilder where
 		return elements[1...].reduce(elements[0].asConcatenation, {$0.concatenate($1.asConcatenation)}).asAlternation
 	}
 
-	public static func symbol(_ element: Symbol) -> ABNFAlternation<Symbol> {
+	public static func singleton(_ element: Symbol) -> ABNFAlternation<Symbol> {
 		return ABNFNumVal<Symbol>(base: .hex, value: .sequence([element])).asAlternation
 	}
 
@@ -1415,7 +1415,7 @@ public struct ABNFRepetition<Symbol>: ABNFExpression where Symbol: Comparable & 
 			case 0x2A: nil;
 			// TODO: I can't figure out how to use ABNFBuiltins for this, so just hard-code it for now
 			// Note this comes with a pretty bad performance penalty
-			case 0x23: (PatternType.union([PatternType.symbol(0x9), PatternType.symbol(0x20)])).star() ++ PatternType.symbol(0x2C) ++ (PatternType.union([PatternType.symbol(0x9), PatternType.symbol(0x20)])).star()
+			case 0x23: (PatternType.union([PatternType.singleton(0x9), PatternType.singleton(0x20)])).star() ++ PatternType.singleton(0x2C) ++ (PatternType.union([PatternType.singleton(0x9), PatternType.singleton(0x20)])).star()
 			default: fatalError("Unsupported repetition range operator \(rangeop)")
 		}
 		if let max, max == 0 {
@@ -2007,7 +2007,7 @@ public struct ABNFCharVal<Symbol>: ABNFExpression where Symbol: Comparable & Bin
 	}
 
 	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) -> PatternType where PatternType.Symbol == Symbol {
-		func sym(_ s: Symbol) -> PatternType { if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.symbol(s) } }
+		func sym(_ s: Symbol) -> PatternType { if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.singleton(s) } }
 		return PatternType.concatenate(sequence.map {
 			codepoint in
 			// Check for uppercase letters, also accept lowercase versions
@@ -2198,7 +2198,7 @@ public struct ABNFNumVal<Symbol>: ABNFExpression where Symbol: Comparable & Bina
 
 	public func toPattern<PatternType: RangePatternBuilder>(as: PatternType.Type? = nil, rules: Dictionary<String, PatternType> = [:], alphabet alphabetFilter: Set<Symbol>? = nil) -> PatternType where PatternType.Symbol == Symbol {
 		func sym(_ s: Symbol) -> PatternType {
-			if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.symbol(s) }
+			if let alphabetFilter, !alphabetFilter.contains(s) { return PatternType.empty } else { return PatternType.singleton(s) }
 		}
 		switch self.value {
 			case .sequence(let seq): return PatternType.concatenate(seq.map { sym($0) })
@@ -2410,23 +2410,23 @@ public struct ABNFBuiltins<Dfn: RangePatternBuilder> where Dfn.Symbol: BinaryInt
 	typealias Symbol = Dfn.Symbol
 
 	public static var ALPHA : Dfn { Dfn.range(0x41...0x5A) | Dfn.range(0x61...0x7A) }; // %x41-5A / %x61-7A   ; A-Z / a-z
-	public static var BIT   : Dfn { Dfn.symbol(0x30) |  Dfn.symbol(0x31) }; // "0" / "1"
+	public static var BIT   : Dfn { Dfn.singleton(0x30) |  Dfn.singleton(0x31) }; // "0" / "1"
 	public static var CHAR  : Dfn { Dfn.range(0x1...0x7F) }; // %x01-7F
-	public static var CR    : Dfn { Dfn.symbol(0xD) }; // %x0D
-	public static var CRLF  : Dfn { Dfn.symbol(0xD) ++ Dfn.symbol(0xA) }; // CR LF
-	public static var CTL   : Dfn { Dfn.range(0...0x1F) | Dfn.symbol(0x7F) }; // %x00-1F / %x7F
+	public static var CR    : Dfn { Dfn.singleton(0xD) }; // %x0D
+	public static var CRLF  : Dfn { Dfn.singleton(0xD) ++ Dfn.singleton(0xA) }; // CR LF
+	public static var CTL   : Dfn { Dfn.range(0...0x1F) | Dfn.singleton(0x7F) }; // %x00-1F / %x7F
 	public static var DIGIT : Dfn { Dfn.range(0x30...0x39) }; // %x30-39
-	public static var DQUOTE: Dfn { Dfn.symbol(0x22) }; // %x22
+	public static var DQUOTE: Dfn { Dfn.singleton(0x22) }; // %x22
 	public static var HEXDIG: Dfn { DIGIT | Dfn.range(0x41...0x46) | Dfn.range(0x61...0x66) }; // DIGIT / "A" / "B" / "C" / "D" / "E" / "F"
-	public static var HTAB  : Dfn { Dfn.symbol(0x9) }; // %x09
-	public static var LF    : Dfn { Dfn.symbol(0xA) }; // %x0A
+	public static var HTAB  : Dfn { Dfn.singleton(0x9) }; // %x09
+	public static var LF    : Dfn { Dfn.singleton(0xA) }; // %x0A
 	public static var LWSP  : Dfn { (WSP | (CRLF ++ WSP)).star() }; // *(WSP / CRLF WSP)
 	public static var OCTET : Dfn { Dfn.range(0...0xFF) }; // %x00-FF
-	public static var SP    : Dfn { Dfn.symbol(0x20) }; // %x20
+	public static var SP    : Dfn { Dfn.singleton(0x20) }; // %x20
 	public static var VCHAR : Dfn { Dfn.range(0x21...0x7E) }; // %x21-7E
 	public static var WSP   : Dfn { SP | HTAB }; // SP / HTAB
 
-	public static var CSEP : Dfn { WSP.star() ++ Dfn.symbol(0x2C) ++ WSP.star() }; // OWS "," OWS (from RFC 9110)
+	public static var CSEP : Dfn { WSP.star() ++ Dfn.singleton(0x2C) ++ WSP.star() }; // OWS "," OWS (from RFC 9110)
 
 	public static var keys: Array<String> {
 		["ALPHA", "BIT", "CHAR", "CR", "CRLF", "CTL", "DIGIT", "DQUOTE", "HEXDIG", "HTAB", "LF", "LWSP", "OCTET", "SP", "VCHAR", "WSP"]
@@ -2461,19 +2461,19 @@ struct Terminals {
 	typealias Rule = RangeDFA<UInt8>;
 
 	static var ALPHA : Rule { Rule.range(0x41...0x5A) | Rule.range(0x61...0x7A) }; // %x41-5A / %x61-7A   ; A-Z / a-z
-	static var BIT   : Rule { Rule.symbol(0x30) |  Rule.symbol(0x31) }; // "0" / "1"
+	static var BIT   : Rule { Rule.singleton(0x30) |  Rule.singleton(0x31) }; // "0" / "1"
 	static var CHAR  : Rule { Rule.range(0x1...0x7F) }; // %x01-7F
-	static var CR    : Rule { Rule.symbol(0xD) }; // %x0D
-	static var CRLF  : Rule { Rule.symbol(0xD) ++ Rule.symbol(0xA) }; // CR LF
-	static var CTL   : Rule { Rule.range(0...0x1F) | Rule.symbol(0x7F) }; // %x00-1F / %x7F
+	static var CR    : Rule { Rule.singleton(0xD) }; // %x0D
+	static var CRLF  : Rule { Rule.singleton(0xD) ++ Rule.singleton(0xA) }; // CR LF
+	static var CTL   : Rule { Rule.range(0...0x1F) | Rule.singleton(0x7F) }; // %x00-1F / %x7F
 	static var DIGIT : Rule { Rule.range(0x30...0x39) }; // %x30-39
-	static var DQUOTE: Rule { Rule.symbol(0x22) }; // %x22
+	static var DQUOTE: Rule { Rule.singleton(0x22) }; // %x22
 	static var HEXDIG: Rule { DIGIT | Rule.range(0x41...0x46) | Rule.range(0x61...0x66) }; // DIGIT / "A" / "B" / "C" / "D" / "E" / "F"
-	static var HTAB  : Rule { Rule.symbol(0x9) }; // %x09
-	static var LF    : Rule { Rule.symbol(0xA) }; // %x0A
+	static var HTAB  : Rule { Rule.singleton(0x9) }; // %x09
+	static var LF    : Rule { Rule.singleton(0xA) }; // %x0A
 	static var LWSP  : Rule { (WSP | (CRLF ++ WSP)).star() }; // *(WSP / CRLF WSP)
 	static var OCTET : Rule { Rule.range(0...0xFF) }; // %x00-FF
-	static var SP    : Rule { Rule.symbol(0x20) }; // %x20
+	static var SP    : Rule { Rule.singleton(0x20) }; // %x20
 	static var VCHAR : Rule { Rule.range(0x21...0x7E) }; // %x21-7E
 	static var WSP   : Rule { SP | HTAB }; // SP / HTAB
 

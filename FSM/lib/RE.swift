@@ -22,15 +22,15 @@ public indirect enum REPattern<Symbol>: SymbolClassPatternBuilder, Hashable wher
 	case range(SymbolClass)
 
 	public init(arrayLiteral: Array<Symbol>...) {
-		self = .alternation( arrayLiteral.map{ .concatenation($0.map { Self.symbol($0) }) } )
+		self = .alternation( arrayLiteral.map{ .concatenation($0.map { Self.singleton($0) }) } )
 	}
 
 	public init (_ sequence: any Sequence<Symbol>) {
-		self = .concatenation(sequence.map{ Self.symbol($0) })
+		self = .concatenation(sequence.map{ Self.singleton($0) })
 	}
 
 	// MARK: Static functions
-	public static func symbol(_ element: Symbol) -> REPattern<Symbol> {
+	public static func singleton(_ element: Symbol) -> REPattern<Symbol> {
 		.range([element...element])
 	}
 

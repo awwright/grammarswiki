@@ -583,7 +583,7 @@ extension CFGArray: RegularGrammar {
 		fatalError("Unimplemented")
 	}
 
-	public static func symbol(_ element: Alphabet.Symbol) -> Self {
+	public static func singleton(_ element: Alphabet.Symbol) -> Self {
 		fatalError("Unimplemented")
 	}
 

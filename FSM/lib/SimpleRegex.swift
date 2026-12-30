@@ -48,6 +48,10 @@ public indirect enum SimpleRegex<Symbol>: RegularPattern, SymbolClassPatternBuil
 		}
 	}
 
+	public static func singleton(_ symbol: Alphabet.Symbol) -> SimpleRegex<Symbol> {
+		.symbol(Alphabet.symbol(symbol))
+	}
+
 	static public func union(_ elements: [Self]) -> Self {
 		let array = elements.flatMap({ if case .alternation(let v) = $0 { v } else { [$0] } })
 		if array.count == 1 { return array[0] }
@@ -101,7 +105,7 @@ public indirect enum SimpleRegex<Symbol>: RegularPattern, SymbolClassPatternBuil
 			case .alternation(let array): return PatternType.union(array.map({ $0.toPattern(as: PatternType.self) }))
 			case .concatenation(let array): return PatternType.concatenate(array.map({ $0.toPattern(as: PatternType.self) }))
 			case .star(let regex): return regex.toPattern(as: PatternType.self).star()
-			case .symbol(let c): return PatternType.symbol(c)
+			case .symbol(let c): return PatternType.singleton(c)
 		}
 	}
 }
