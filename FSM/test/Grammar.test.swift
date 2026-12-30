@@ -34,14 +34,14 @@ extension SimpleRegex: RegularGrammarTestData {
 	var fsm: SymbolDFA<Symbol> { self.toPattern() }
 }
 
-extension CFGArray: RegularGrammarTestData where Alphabet.Symbol: Comparable, Alphabet.SymbolClass == Alphabet.Symbol {
-	typealias FSM = SymbolDFA<Symbol>;
-	var fsm: SymbolDFA<Symbol> { try! self.toPattern() }
+extension CFGArray: RegularGrammarTestData {
+	typealias FSM = DFA<Alphabet>;
+	var fsm: DFA<Alphabet> { try! self.toPattern() }
 }
 
-extension AlgebraicNode: RegularGrammarTestData where Alphabet.Symbol: Comparable, Alphabet.SymbolClass == Alphabet.Symbol {
-	typealias FSM = SymbolDFA<Symbol>;
-	var fsm: SymbolDFA<Symbol> { try! self.toPattern() }
+extension AlgebraicNode: RegularGrammarTestData {
+	typealias FSM = DFA<Alphabet>;
+	var fsm: DFA<Alphabet> { try! self.toPattern() }
 }
 
 // TODO: Add
@@ -70,7 +70,9 @@ private struct RegularGrammarTests {
 		PT(REPattern<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(SimpleRegex<UInt8>.self, .singleton(1), .singleton(2)),
 		PT(CFGArray<SymbolAlphabet<UInt8>>.self, .singleton(1), .singleton(2)),
+		PT(CFGArray<ClosedRangeAlphabet<UInt8>>.self, .range([0...3, 8...9]), .range([4...7])),
 		PT(AlgebraicNode<SymbolAlphabet<UInt8>>.self, .singleton(1), .singleton(2)),
+		PT(AlgebraicNode<ClosedRangeAlphabet<UInt8>>.self, .range([0...3, 8...9]), .range([4...7])),
 	];
 
 	@Test(arguments: RegularGrammarTests.allTests)
