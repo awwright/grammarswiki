@@ -1,12 +1,18 @@
 // A Language is a set of strings (usually infinite, possibly requiring compute) where you can determine the membership of some string in the set.
 // A Grammar e.g. CFG is in contrast a method of generating strings in a language.
 // Besides performance and differences in definition, the most notable difference is that strings in a grammar are ordered, but strings in a language are not.
+// In contrast to <Grammar.swift>, which sets a lower bound on supported complexity,
+// these define upper bounds on how complicated the struct is.
+// e.g. a DecidableLanguage is guaranteed to be not more complicated than the Decidable languages.
+// The further down this list you go, the more guarantees you get.
 
+// TODO: Make this `FiniteSymbolLanguage` maybe, so it doesn't sound too similar to ``AlphabetLanguage`` below
 /// All formal grammars use a finite alphabet, so this means essentially any language or grammar
 public protocol FiniteAlphabetLanguage {
 	/// The type for symbols in the strings of the language of the grammar
 	associatedtype Alphabet: AlphabetProtocol;
 	//var alphabet: Alphabet {get}
+	//func symbols() -> Alphabet.SymbolClass where SymbolClass: SetAlgebra
 	//var memoryComplexity: MemoryComplexity {get};
 	//var processingComplexity: Complexity {get};
 }
@@ -16,8 +22,37 @@ public protocol DecidableLanguage: FiniteAlphabetLanguage {
 	func contains(_ string: Array<Alphabet.Symbol>) -> Bool;
 }
 
+/// A Context-Free Language and various ways you can read it
+public protocol AlgebraicLanguage: DecidableLanguage {
+}
+
+/// A regular language and various ways you can read it
+public protocol RegularLanguage: AlgebraicLanguage {
+	//func equivalentSymbols() -> PartitionSet<Alphabet.SymbolClass> where SymbolClass: Collection & SetAlgebra & Hashable
+}
+
+/// A language whose set of strings is finite
+///
+/// Conforming to this protocol means you can iterate the list of strings in a way guaranteed to terminate.
+public protocol FiniteLanguage: RegularLanguage {
+	//var count: Int {get}
+}
+
+/// A language whose strings are exactly one symbol
+///
+/// Conforming to this protocol means you can iterate over the list of strings as a symbol directly
+/// i.e. each string has a unique mapping to a symbol in its alphabet
+public protocol AlphabetLanguage: FiniteLanguage {
+}
+
+// In this section, we define different ways of efficently accessing a data type
+// since there might be multiple ways to efficently read e.g. a Context-Free Language, depending on how it's defined
+
 /// An interface to recursively iterate over the productions in a given grammar
-public protocol ParserSource: DecidableLanguage where Alphabet: Hashable {
+///
+/// A ParserSource is a Context-Free (Algebraic) language with a particular optimization.
+/// Although you could implement this on any CFL (e.g. PDA), that doesn't mean it's a good idea to.
+public protocol ParserSource: AlgebraicLanguage where Alphabet: Hashable {
 	associatedtype Variable: Hashable
 	typealias Element = GrammarProductionBodyElement<Alphabet.SymbolClass, Variable>
 	var start: [Variable] { get }
