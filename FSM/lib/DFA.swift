@@ -146,18 +146,30 @@ public struct DFA<Alphabet: AlphabetProtocol & Hashable>: Hashable, DFAProtocol,
 		Alphabet(partitions: self.states.flatMap(\.alphabet))
 	}
 
-	// FIXME: Testing out PartitionSet<SymbolClass> as a replacement for Alphabet
 	/// Get a set of all the symbols used
 	///
 	/// When it exists, this is equal to ``equivalentSymbols.members``
 	public func symbols() -> Alphabet.SymbolClass where SymbolClass: SetAlgebra {
-		self.alphabet.reduce(SymbolClass()) { $0.union($1) }
+		var symbols: SymbolClass = [];
+		for transitions in states {
+			for (symbolClass, _) in transitions {
+				symbols.formUnion(symbolClass);
+			}
+		}
+		return symbols;
 	}
 
 	// FIXME: Testing out PartitionSet<SymbolClass> as a replacement for Alphabet
-	/// Get an equivalency partitioned set of all the symbols that are acceptance-equivalent
-	public func equivalentSymbols() -> PartitionSet<Alphabet.SymbolClass> where SymbolClass: Collection & SetAlgebra & Hashable {
-		fatalError();
+	/// Get the acceptance-equivalent symbol partition, assuming this DFA is already minimal.
+	public func equivalentSymbols() -> PartitionSet<Alphabet.SymbolClass> where SymbolClass: Collection & SetAlgebra & Hashable, SymbolClass.Element == Symbol {
+		/// Group used symbols that share the same next-state signature.
+		var groups: Dictionary<Array<States>, SymbolClass> = [:];
+		for symbol in symbols() {
+			let signature = states.indices.map { nextState(state: $0, symbol: symbol) };
+			groups[signature, default: SymbolClass()].insert(symbol);
+		}
+
+		return PartitionSet(classes: groups.values);
 	}
 
 	/// Generates a Graphviz DOT representation of the DFA for visualization.

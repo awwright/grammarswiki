@@ -30,28 +30,75 @@ public struct PartitionSet<Class: Collection & SetAlgebra & Hashable>: Collectio
 	/// members share a class only when they shared every input class they belong to.
 	public init(classes: some Collection<Class>) {
 		self.init()
-		for block in self.classes {
+		for block in classes {
 			self.insert(block)
 		}
 	}
 	/// Determine if any Class contains the given element
-	public func contains(_ symbol: Member) -> Bool {fatalError()}
+	public func contains(_ symbol: Member) -> Bool {
+		members.contains(symbol)
+	}
 
 	/// Get the class of a given element
-	public func siblings(_ symbol: Member) -> Class? {fatalError()}
+	public func siblings(_ symbol: Member) -> Class? {
+		classes.first { $0.contains(symbol) }
+	}
 
 	/// Test if two elements are in the same Class
-	public func isEquivalent(_ a: Member, _ b: Member) -> Bool {fatalError()}
+	public func isEquivalent(_ a: Member, _ b: Member) -> Bool {
+		guard let siblings = siblings(a) else { return false }
+		return siblings.contains(b)
+	}
 
 	/// Meet of two equivalence relations: classes are split wherever the two partitions disagree.
-	public func meet(_ other: Self) -> Self {fatalError()}
+	public func meet(_ other: Self) -> Self {
+		var result = self
+		for block in other {
+			result.insert(block)
+		}
+		return result
+	}
 
 	/// Insert a class, refining existing classes where they overlap it.
 	public mutating func insert(_ newClass: Class) {
+		guard !newClass.isEmpty else { return }
+		var remainingNewElements = newClass
+		let existing = classes
+		for part in existing {
+			let common = newClass.intersection(part)
+			if !common.isEmpty {
+				remainingNewElements.subtract(common)
+				if part != common {
+					classes.remove(part)
+					classes.insert(common)
+					let rest = part.subtracting(common)
+					if !rest.isEmpty {
+						classes.insert(rest)
+					}
+				}
+			}
+		}
+		if !remainingNewElements.isEmpty {
+			classes.insert(remainingNewElements)
+		}
+		members.formUnion(newClass)
 	}
 
 	/// Remove every member of the given class from the partition.
 	public mutating func remove(_ removed: Class) {
+		guard !removed.isEmpty else { return }
+		let existing = classes
+		for part in existing {
+			let common = removed.intersection(part)
+			if !common.isEmpty {
+				classes.remove(part)
+				let rest = part.subtracting(removed)
+				if !rest.isEmpty {
+					classes.insert(rest)
+				}
+			}
+		}
+		members.subtract(removed)
 	}
 
 	// MARK: Collection

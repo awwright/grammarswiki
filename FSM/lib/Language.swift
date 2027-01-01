@@ -12,7 +12,11 @@ public protocol FiniteAlphabetLanguage {
 	/// The type for symbols in the strings of the language of the grammar
 	associatedtype Alphabet: AlphabetProtocol;
 	//var alphabet: Alphabet {get}
+
+	// TODO: If PartitionSet becomes a protocol, then this signature will look like
+	// e.g. func equivalentSymbols<T: PartitionProtocol>() -> T where T.Member==Symbol
 	//func symbols() -> Alphabet.SymbolClass where SymbolClass: SetAlgebra
+
 	//var memoryComplexity: MemoryComplexity {get};
 	//var processingComplexity: Complexity {get};
 }
@@ -28,6 +32,8 @@ public protocol AlgebraicLanguage: DecidableLanguage {
 
 /// A regular language and various ways you can read it
 public protocol RegularLanguage: AlgebraicLanguage {
+	// Group symbols into classes that guarantee the symbols are equivalent.
+	// Symbols in the same class are equivalent, but not every symbol class is distinct.
 	//func equivalentSymbols() -> PartitionSet<Alphabet.SymbolClass> where SymbolClass: Collection & SetAlgebra & Hashable
 }
 

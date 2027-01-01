@@ -1019,6 +1019,96 @@ import Testing
 			#expect(testAlphabetPartitionsEqual(dfa))
 		}
 	}
+
+	@Suite("DFA equivalentSymbols") struct DFAEquivalentSymbolsTests {
+		@Test("empty DFA has no equivalent symbols")
+		func empty() {
+			let dfa = DFA<SetAlphabet<UInt8>>();
+			let equivalent = dfa.equivalentSymbols();
+			#expect(equivalent.classes.isEmpty);
+			#expect(equivalent.members.isEmpty);
+			#expect(dfa.symbols().isEmpty);
+		}
+
+		@Test("symbols with the same transitions share a class")
+		func mergeSameTransitions() {
+			let dfa = DFA<SetAlphabet<UInt8>>(
+				states: [
+					[[0x61]: 1, [0x62]: 1, [0x63]: 2],
+					[:],
+					[:],
+				],
+				initial: 0,
+				finals: [1],
+			);
+			let equivalent = dfa.equivalentSymbols();
+			#expect(equivalent.members == dfa.symbols())
+			#expect(equivalent.isEquivalent(0x61, 0x62))
+			#expect(!equivalent.isEquivalent(0x61, 0x63))
+			#expect(equivalent.classes == [[0x61, 0x62], [0x63]])
+		}
+
+		@Test("symbols that reach equivalent states share a class")
+		func mergeEquivalentStates() {
+			let dfa = DFA<SetAlphabet<UInt8>>(
+				states: [
+					[[0]: 1, [1]: 2],
+					[:],
+					[:],
+				],
+				initial: 0,
+				finals: [1, 2],
+			)
+			// TODO: Write a function that ensures equivalent states are merged together
+				.minimized();
+			let equivalent = dfa.equivalentSymbols();
+			#expect(equivalent.members == [0, 1])
+			#expect(equivalent.isEquivalent(0, 1))
+			#expect(equivalent.classes == [[0, 1]])
+		}
+
+		@Test("a range of digits is one equivalence class")
+		func digits() {
+			let dfa = DFA<SetAlphabet<UInt8>>.range(0x30...0x39);
+			let equivalent = dfa.equivalentSymbols();
+			#expect(equivalent.members == Set(0x30...0x39));
+			#expect(equivalent.classes == [Set(0x30...0x39)]);
+		}
+
+		@Test("minimal assumption merges symbols with the same next states")
+		func assumingMinimalMergesSameTransitions() {
+			let dfa = DFA<SetAlphabet<UInt8>>(
+				states: [
+					[[0x61]: 1, [0x62]: 1, [0x63]: 2],
+					[:],
+					[:],
+				],
+				initial: 0,
+				finals: [1],
+			).minimized();
+			let equivalent = dfa.equivalentSymbols();
+			#expect(equivalent.members == dfa.symbols())
+			#expect(equivalent.isEquivalent(0x61, 0x62))
+			#expect(!equivalent.isEquivalent(0x61, 0x63))
+			#expect(equivalent.classes == dfa.equivalentSymbols().classes)
+		}
+
+		@Test("minimal assumption keeps symbols apart when next-state IDs differ")
+		func assumingMinimalUsesStateIDs() {
+			let dfa = DFA<SetAlphabet<UInt8>>(
+				states: [
+					[[0]: 1, [1]: 2],
+					[:],
+					[:],
+				],
+				initial: 0,
+				finals: [1, 2],
+			);
+			let equivalent = dfa.equivalentSymbols();
+			#expect(!equivalent.isEquivalent(0, 1))
+			#expect(dfa.minimized().equivalentSymbols().isEquivalent(0, 1))
+		}
+	}
 }
 
 @Suite("SymbolClassDFA<ClosedRangeAlphabet>") struct SymbolClassDFA_ClosedRangeAlpuabet_Tests {
